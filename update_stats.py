@@ -127,6 +127,7 @@ def espn_rows(j, eid, ld, h, aw):
         for grp in tm["statistics"]:
             lab = grp["labels"]
             ix = {k: lab.index(k) for k in ("MIN", "PTS", "REB", "AST")}
+            ix.update({k: lab.index(k) for k in ("STL", "BLK") if k in lab})
             for at in grp["athletes"]:
                 st_ = at.get("stats") or []
                 if not st_ or at.get("didNotPlay"):
@@ -134,7 +135,9 @@ def espn_rows(j, eid, ld, h, aw):
                 rows.append(dict(PLAYER_ID=int(at["athlete"]["id"]), PLAYER_NAME=at["athlete"]["displayName"],
                                  TEAM_ABBREVIATION=tab, GAME_ID="002" + str(eid), GAME_DATE=ld, MATCHUP=mu,
                                  MIN=num(st_[ix["MIN"]]), PTS=int(num(st_[ix["PTS"]])),
-                                 REB=int(num(st_[ix["REB"]])), AST=int(num(st_[ix["AST"]]))))
+                                 REB=int(num(st_[ix["REB"]])), AST=int(num(st_[ix["AST"]])),
+                                 STL=int(num(st_[ix["STL"]])) if "STL" in ix else 0,
+                                 BLK=int(num(st_[ix["BLK"]])) if "BLK" in ix else 0))
     return rows
 
 
@@ -259,6 +262,8 @@ def parse_sdv(text):
     if not rd:
         return []
     print("CSV rows:", len(rd), "columns:", list(rd[0].keys())[:70], file=sys.stderr)
+    if "steals" not in rd[0] or "blocks" not in rd[0]:
+        print("WARNING: the box-score file has no steals/blocks columns; they will show as 0", file=sys.stderr)
     g = lambda d, *ks: next((d[k] for k in ks if d.get(k) not in (None, "", "NA")), None)
     fx = lambda a: FIX.get(a, a)
     seen, base, teams = set(), [], defaultdict(set)
@@ -285,7 +290,8 @@ def parse_sdv(text):
                          TEAM_ABBREVIATION=tm, GAME_ID="002" + str(gid), GAME_DATE=et_date(d, g_),
                          MATCHUP=f"{tm} vs. {op}" if home else f"{tm} @ {op}", MIN=mins,
                          PTS=int(num(g_(d, "points"))), REB=int(num(g_(d, "rebounds"))),
-                         AST=int(num(g_(d, "assists")))))
+                         AST=int(num(g_(d, "assists"))),
+                         STL=int(num(g_(d, "steals"))), BLK=int(num(g_(d, "blocks")))))
     return rows
 
 
@@ -411,7 +417,7 @@ def build(rows, sched, season, now):
             continue
         R.append(dict(id=int(r["PLAYER_ID"]), name=r["PLAYER_NAME"], team=r["TEAM_ABBREVIATION"],
                       gid=r["GAME_ID"], date=str(r["GAME_DATE"])[:10], home=" vs. " in r["MATCHUP"],
-                      opp=r["MATCHUP"].split()[-1], min=mins, pts=r["PTS"], reb=r["REB"], ast=r["AST"],
+                      opp=r["MATCHUP"].split()[-1], min=mins, pts=r["PTS"], reb=r["REB"], ast=r["AST"], stl=int(r.get("STL") or 0), blk=int(r.get("BLK") or 0),
                       pra=r["PTS"] + r["REB"] + r["AST"]))
     tdates, allowed = defaultdict(set), defaultdict(float)
     for x in R:
@@ -468,7 +474,8 @@ def build(rows, sched, season, now):
             r2=sub([x["pra"] for x, r in zip(g, rs) if r is not None and r >= 2]),
             next=nxt.get(t, (0, None))[1], pra=v,
             f85=floor_pct(v, 85), pts=m([x["pts"] for x in g]), reb=m([x["reb"] for x in g]), ast=m([x["ast"] for x in g]),
-            gl=[[x["date"], x["opp"], int(x["home"]), round(x["min"]), x["pts"], x["reb"], x["ast"]] for x in g] if m(v) >= 8 else []))
+            stl=m([x["stl"] for x in g]), blk=m([x["blk"] for x in g]),
+            gl=[[x["date"], x["opp"], int(x["home"]), round(x["min"]), x["pts"], x["reb"], x["ast"], x["stl"], x["blk"]] for x in g] if m(v) >= 8 else []))
     P.sort(key=lambda p: -p["avg"])
     return {"season": season, "updated": now.strftime("%Y-%m-%d %H:%M UTC"), "players": P[:500], "teams": teams,
             "through": max((x["date"] for x in R), default=None), "schedule": sch}
