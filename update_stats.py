@@ -467,8 +467,8 @@ def build(rows, sched, season, now):
             b2b=sub([x["pra"] for x, r in zip(g, rs) if r == 0]),
             r2=sub([x["pra"] for x, r in zip(g, rs) if r is not None and r >= 2]),
             next=nxt.get(t, (0, None))[1], pra=v,
-            games=[dict(d=x["date"], o=x["opp"], h=x["home"], m=round(x["min"]), p=x["pts"], r=x["reb"],
-                        a=x["ast"], pra=x["pra"]) for x in g[-15:]]))
+            f85=floor_pct(v, 85), pts=m([x["pts"] for x in g]), reb=m([x["reb"] for x in g]), ast=m([x["ast"] for x in g]),
+            gl=[[x["date"], x["opp"], int(x["home"]), round(x["min"]), x["pts"], x["reb"], x["ast"]] for x in g] if m(v) >= 8 else []))
     P.sort(key=lambda p: -p["avg"])
     return {"season": season, "updated": now.strftime("%Y-%m-%d %H:%M UTC"), "players": P[:500], "teams": teams,
             "through": max((x["date"] for x in R), default=None), "schedule": sch}
