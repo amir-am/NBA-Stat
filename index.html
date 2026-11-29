@@ -45,7 +45,7 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .sh .hd{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--bd);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}.hd b{font-size:18px}
 .hd .lg{background:#fff;border-radius:50%;padding:3px}.x{border-radius:99px;width:32px;height:32px;background:var(--sub);font-size:18px;line-height:1}.x:hover{background:var(--bd)}
 .bd{padding:14px 14px calc(18px + env(safe-area-inset-bottom))}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.tl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 11px}.tl div:first-child{color:var(--mu);font-size:12px}.tl div:last-child{font-weight:700;font-size:16px}
+.g2{grid-template-columns:1fr 1fr}.tl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 11px}.tl .k{color:var(--mu);font-size:12px}.tl .v{font-weight:700;font-size:17px}.tl .s{font-size:12px;color:var(--mu)}
 .hp{background:var(--card);border:1px solid var(--bd);border-left:3px solid var(--c,var(--bd));border-radius:12px;padding:10px 12px;margin-bottom:8px}.hp b{display:block;margin-bottom:2px}.hp span{color:var(--mu);font-size:13.5px}.hp i{font-style:normal;font-weight:700;color:var(--fg)}
 .hh{font-weight:700;font-size:15px;margin:16px 2px 8px}
 .sh table{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:12px}.sh th,.sh td{text-align:center;padding:7px 4px;position:static;background:none;border-right:0}.sh tr:hover td{background:none}
@@ -57,8 +57,8 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .gh{display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:700;border-bottom:1px solid var(--bd)}.tp{margin-left:auto;font-weight:500;font-size:13px;color:var(--mu)}
 .th2{display:flex;align-items:center;gap:8px;padding:7px 14px;background:var(--sub);font-weight:600;font-size:13px}
 .pr{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid var(--bd)}.pr:last-child{border-bottom:0}.pr .who{gap:10px}
-.fr,.cl{display:flex;gap:14px;text-align:center}.fr div,.cl b{width:44px}.cl{margin-left:auto}.cl b{font-size:11px;color:var(--mu);font-weight:600}
-.fb{font-weight:700;font-size:18px}.fr .fb:first-child,.cl b:first-child{color:var(--up)}.fr .fb:last-child,.cl b:last-child{color:var(--a)}
+.fr,.cl{display:flex;gap:8px;text-align:center}.fr div,.cl b{width:38px}.cl{margin-left:auto}.cl b{font-size:11px;color:var(--mu);font-weight:600}
+.fb{font-weight:700;font-size:18px}.fr .fb:nth-child(2),.cl b:nth-child(2){color:var(--ac)}.fr .fb:first-child,.cl b:first-child{color:var(--up)}.fr .fb:last-child,.cl b:last-child{color:var(--a)}
 .x2{margin-left:auto;font-weight:600;font-size:12px;border:1px solid var(--bd);border-radius:99px;padding:5px 12px}
 .note{padding:4px 16px 18px;color:var(--mu);font-size:12px;max-width:620px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -89,6 +89,10 @@ const lv=p=>typed(p)?L[p.id]:(autoLine(p)??'');
 function autoLine(p){const n=p.next;if(!n)return null;const b=p.lines_by_date&&p.lines_by_date[gday(n)];
 if(b){const v=b[BK];if(v!==undefined&&v!==null)return v;if(b.dk===undefined&&b.fd===undefined&&b.line!=null&&b.book==BN[BK])return b.line;return null}
 return(p.line!=null&&(!p.line_book||p.line_book==BN[BK]))?p.line:null}
+const fl=(a,p)=>{const s=[...a].sort((x,y)=>y-x);return s[Math.ceil(p*s.length/100-1e-9)-1]};
+const f85=p=>p.f85!=null?p.f85:fl(p.pra,85);
+const glog=p=>p._g||(p._g=p.gl&&p.gl.length?p.gl.map(x=>({d:x[0],o:x[1],h:!!x[2],m:x[3],p:x[4],r:x[5],a:x[6],pra:x[4]+x[5]+x[6]})):(p.games||[]));
+const av3=(p,k,gk)=>{if(p[k]!=null)return p[k];const G=glog(p);return G.length?G.reduce((s,x)=>s+x[gk],0)/G.length:null};
 const f=(x,n=1)=>x==null?'–':(+x).toFixed(n);
 const hue=s=>[...String(s||'?')].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
 const pc=(a,l)=>{const c=a.filter(v=>v>l).length,n=a.length,p=Math.round(100*c/n);return`<span class="pc ${p>=60?'up':p<=40?'dn':''}">${p}%</span>`};
@@ -107,6 +111,7 @@ const C=[
 {l:'Last 5',c:'gf',r:spark},
 {l:'Line',c:'gt',r:p=>`<input class="ln${!typed(p)&&autoLine(p)!=null?' auto':''}" inputmode="decimal" placeholder="–" value="${lv(p)}" oninput="this.classList.remove('auto');ln(${p.id},this.value)" onchange="if(!this.value.trim())draw()">`},
 {l:'Floor 90',c:'gl',g:p=>p.f90,r:p=>p.f90},
+{l:'Floor 85',g:p=>f85(p),r:p=>f85(p)},
 {l:'Floor 80',c:'gl',g:p=>p.f80,r:p=>p.f80},
 {l:'Min',c:'gm',g:p=>p.min,r:p=>f(p.min)},
 {l:'Next',c:'gn',g:p=>p.next&&p.next.opp,r:p=>p.next?`<span class="mu">${p.next.home?'vs':'@'}</span> <b>${p.next.opp}</b>`:'–'},
@@ -135,8 +140,8 @@ const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),
 G0=games().filter(g=>g.date==TODAY||g.date==tmw),G=G0.filter(g=>!started(g));
 if(!days.includes(BD))BD=G.some(g=>g.date==TODAY)?TODAY:tmw;
 const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
-const rows=t=>{const a=D.players.filter(p=>p.team==t&&p.f90>=10).sort((x,y)=>r5(y.f90)-r5(x.f90)||r5(y.f80)-r5(x.f80)||y.avg-x.avg);
-return a.length?a.map(p=>`<div class="pr"><div><div class="n">${sn(p.name)}</div><div class="mu">${p.gp} games, avg ${f(p.avg)}</div></div><div class="fr"><div class="fb">${r5(p.f90)}</div><div class="fb">${r5(p.f80)}</div></div></div>`).join(''):'<div class="pr"><span class="mu">No players with a Floor 90 of 10 or more</span></div>'};
+const rows=t=>{const a=D.players.filter(p=>p.team==t&&p.f90>=10).sort((x,y)=>r5(y.f90)-r5(x.f90)||r5(f85(y))-r5(f85(x))||r5(y.f80)-r5(x.f80)||y.avg-x.avg);
+return a.length?a.map(p=>`<div class="pr"><div><div class="n">${sn(p.name)}</div><div class="mu">${p.gp} games, avg ${f(p.avg)}</div></div><div class="fr"><div class="fb">${r5(p.f90)}</div><div class="fb">${r5(f85(p))}</div><div class="fb">${r5(p.f80)}</div></div></div>`).join(''):'<div class="pr"><span class="mu">No players with a Floor 90 of 10 or more</span></div>'};
 const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).length,all=day.flatMap(g=>picks(g).map(x=>Object.assign({g},x))).sort((a,b)=>Math.abs(b.r.p-.5)-Math.abs(a.r.p-.5));
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=LGP).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
@@ -147,10 +152,10 @@ const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</d
 const picksCard=`<div class="gc"><div class="gh"><span>Picks</span><span class="tp">strongest first</span></div>`+(all.length?all.map(x=>`<div class="pr"><div class="who">${logo(x.t)}<div><div class="n">${sn(x.p.name)}</div><div class="mu">${x.g.away} @ ${x.g.home}${x.g.utc&&gtime(x.g)?', '+gtime(x.g)+' ET':''}</div></div></div><div style="text-align:right"><span class="ls ${lc(x.r.v)}">${x.r.v} ${x.l}</span>${x.src=='your line'?'<div class="mu">your line</div>':''}</div></div>`).join(''):'<div class="pr"><span class="mu">No Over or Under picks for this day.</span></div>')+'</div>';
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
 $('v2').innerHTML=head+picksCard+day.map(g=>`<div class="gc"><div class="gh">${logo(g.away)}<span>${g.away} @ ${g.home}</span>${logo(g.home)}<span class="tp">${g.utc&&gtime(g)?gtime(g)+' ET':''}</span></div>
-<div class="th2">${logo(g.away)} ${g.away}<span class="cl"><b>F90</b><b>F80</b></span></div>${rows(g.away)}<div class="th2">${logo(g.home)} ${g.home}<span class="cl"><b>F90</b><b>F80</b></span></div>${rows(g.home)}</div>`).join('')+
-'<div class="note">Picks use the same rule as the Lean column and are recalculated for the book you choose; a line you typed always wins. The two numbers by each player are his Floor 90 (F90) and Floor 80 (F80) rounded down to the nearest 5 (42 becomes 40, 39 becomes 35, minimum 10). Floor 90 is the PRA he reached or beat in at least 90% of his games, Floor 80 in at least 80%. Past results, not predictions.</div>'}
+<div class="th2">${logo(g.away)} ${g.away}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.away)}<div class="th2">${logo(g.home)} ${g.home}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.home)}</div>`).join('')+
+'<div class="note">Picks use the same rule as the Lean column and are recalculated for the book you choose; a line you typed always wins. The three numbers by each player are his Floor 90 (F90), Floor 85 (F85) and Floor 80 (F80) rounded down to the nearest 5 (42 becomes 40, 39 becomes 35, minimum 10). Floor 90 is the PRA he reached or beat in at least 90% of his games, Floor 85 in at least 85% and Floor 80 in at least 80%. Past results, not predictions.</div>'}
 function today(){TD=!TD;$('td').classList.toggle('on',TD);draw()}
-function srt(i){S=S.k==i?{k:i,d:-S.d}:{k:i,d:(i==0||i==8||i==9)?1:-1};draw()}
+function srt(i){S=S.k==i?{k:i,d:-S.d}:{k:i,d:(i==0||i==9||i==10)?1:-1};draw()}
 const dd=(a,b)=>Math.round((Date.parse(b+'T12:00Z')-Date.parse(a+'T12:00Z'))/864e5);
 const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
 const cdf=z=>.5*(1+erf(z/Math.SQRT2));
@@ -166,7 +171,7 @@ w.push('Base '+f(mu)+' (mix of season '+f(p.avg)+', last 10 and last 5 averages)
 const adj=(t,v)=>{if(Math.abs(v)>=.2){mu+=v;w.push((v>0?'+':'')+f(v)+' '+t)}};
 adj('minutes: last 5 '+f(p.l5min)+' vs season '+f(p.min),(p.l5min-p.min)*ppm*.5);
 const o=N&&T[N.opp];if(o)adj('opponent '+N.opp+' (#'+o.rank+' in PRA allowed)',p.avg*((o.allowed-LM)/LM)*.5);
-if(N){const g=p.games[p.games.length-1],ld=(nx&&p.next&&gday(p.next)<gday(nx))?gday(p.next):(g&&g.d);
+if(N){const GG=glog(p),g=GG[GG.length-1],ld=(nx&&p.next&&gday(p.next)<gday(nx))?gday(p.next):(g&&g.d);
 if(p.b2b&&ld&&dd(ld,gday(N))==1)adj('back-to-back: avg '+f(p.b2b.avg)+' on 0 days rest',(p.b2b.avg-p.avg)*.3);
 const ha=N.home?p.home:p.away;if(ha!=null)adj((N.home?'home':'away')+' avg '+f(ha),(ha-p.avg)*.3)}
 const pz=cdf((mu-l)/sd),over=p.pra.filter(v=>v>l).length,pe=(over+5)/(n+10),pr=.6*pz+.4*pe;
@@ -202,22 +207,22 @@ VIS=a.map(p=>p.id);
 $('b').innerHTML=a.map((p,r)=>{try{return '<tr>'+C.map((c,i)=>`<td class="${c.c||''}"${i==0?` onclick="det(${p.id})" title="Click for details"`:''}>${c.r(p,r)}</td>`).join('')+'</tr>'}catch(e){console.log(e);return ''}}).join('');
 a.forEach(res);$('em').textContent=a.length?(fill?'Only '+(a.length-fill)+' players have '+mg+'+ games, so '+fill+' players with fewer games were added to fill the list.':''):(TD?'No players with a game today in the data. The data was last updated '+et(D.updated)+'.':'No players match.')}
 function det(id){
-const p=D.players.find(x=>x.id==id),G=p.games,l=parseFloat(lv(p)),has=!isNaN(l),nx=p.next,o=O(p);
-const mx=Math.max(...G.map(x=>x.pra),has?l:0)*1.12,W=340,H=140,bw=W/G.length;
-const bars=G.map((x,i)=>`<rect x="${i*bw+3}" y="${H-x.pra/mx*H}" width="${bw-6}" height="${x.pra/mx*H}" rx="4" fill="${has?(x.pra>l?'var(--up)':'var(--dn)'):'var(--ac)'}"/><text x="${i*bw+bw/2}" y="${Math.max(10,H-x.pra/mx*H-3)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--fg)">${x.pra}</text>`).join('');
+const p=D.players.find(x=>x.id==id),G=glog(p),G15=G.slice(-15),l=parseFloat(lv(p)),has=!isNaN(l),nx=p.next,o=O(p);
+const mx=Math.max(...G15.map(x=>x.pra),has?l:0)*1.12,W=340,H=140,bw=W/Math.max(G15.length,1);
+const bars=G15.map((x,i)=>`<rect x="${i*bw+3}" y="${H-x.pra/mx*H}" width="${bw-6}" height="${x.pra/mx*H}" rx="4" fill="${has?(x.pra>l?'var(--up)':'var(--dn)'):'var(--ac)'}"/><text x="${i*bw+bw/2}" y="${Math.max(10,H-x.pra/mx*H-3)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="var(--fg)">${x.pra}</text>`).join('');
 const ly=has?`<line x1="0" x2="${W}" y1="${H-l/mx*H}" y2="${H-l/mx*H}" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="4 3"/><text x="${W-2}" y="${Math.max(10,H-l/mx*H-4)}" text-anchor="end" font-size="9.5" font-weight="700" fill="var(--fg)">line ${l}</text>`:'';
-const av=k=>G.reduce((s,x)=>s+x[k],0)/G.length,ov=a=>{const c=a.filter(v=>v>l).length;return Math.round(100*c/a.length)+'% ('+c+' of '+a.length+')'};
-const vi=VIS.indexOf(id),pv=vi>0?VIS[vi-1]:null,nt=(vi>=0&&vi<VIS.length-1)?VIS[vi+1]:null,tr5=p.l5-p.avg;
-const tl=(a,b,c)=>`<div class="tl" style="--c:var(${c})"><div>${a}</div><div>${b}</div></div>`,sb=s=>s?f(s.avg)+' ('+s.n+' games)':'n/a',sec=t=>`<div class="hh">${t}</div>`;
-const ng=nx?`<div class="hp" style="--c:var(--n)"><b>Next game: ${nx.home?'home vs':'away at'} ${nx.opp}, ${glab(nx)}${nx.utc?' ET':''}</b>${o?`<span>${nx.opp} gives up ${f(o.allowed)} PRA per game to opposing players, #${o.rank} of 30 (#1 gives up the most).</span>`:''}</div>`:'';
-const lineBox=`<div class="hp" style="--c:var(--t)"><b>Line</b><span><input class="ln${!typed(p)&&autoLine(p)!=null?' auto':''}" inputmode="decimal" placeholder="–" value="${lv(p)}" onchange="ln(${id},this.value);det(${id})"> ${typed(p)?'typed by you':(autoLine(p)!=null?'from '+BN[BK]:'')}<br>${has?'Went over this line: season '+ov(p.pra)+'; last 10 '+ov(p.pra.slice(-10))+'; last 5 '+ov(p.pra.slice(-5)):'Type a line to see how often he went over it.'}</span></div>`;
-$('sh').innerHTML=`<div class="hd"><div style="display:flex;align-items:center;gap:10px">${logo(p.team)}<div><b>${p.name}</b><div style="opacity:.9">${p.team}, ${p.gp} games played</div></div></div><div style="display:flex;gap:6px">${pv?`<button class="x" onclick="det(${pv})" title="Previous player in the list">‹</button>`:''}${nt?`<button class="x" onclick="det(${nt})" title="Next player in the list">›</button>`:''}<button class="x" onclick="$('o').style.display='none'" title="Close">✕</button></div></div><div class="bd">
+const vi=VIS.indexOf(id),pv=vi>0?VIS[vi-1]:null,nt=(vi>=0&&vi<VIS.length-1)?VIS[vi+1]:null,d5=p.l5-p.avg,dm=p.l5min-p.min,sg=x=>(x>=0?'+':'')+f(x);
+const tl=(k,v,s)=>`<div class="tl"><div class="k">${k}</div><div class="v">${v}</div>${s?`<div class="s">${s}</div>`:''}</div>`;
+const ng=nx?`<div class="hp" style="--c:var(--ac)"><b>${nx.home?'Home vs':'Away at'} ${nx.opp}</b><span>${glab(nx)}${nx.utc?' ET':''}${o?'. '+nx.opp+' gives up '+f(o.allowed)+' PRA per game, #'+o.rank+' of 30 (#1 gives up the most).':''}</span></div>`:'<div class="hp"><span>No upcoming game in the data yet.</span></div>';
+const lineBox=`<div class="hp" style="--c:var(--ac)"><b>Line</b><span><input class="ln${!typed(p)&&autoLine(p)!=null?' auto':''}" inputmode="decimal" placeholder="–" value="${lv(p)}" onchange="ln(${id},this.value);det(${id})"> ${typed(p)?'typed by you':(autoLine(p)!=null?'from '+BN[BK]:'')}${has?'':'<br>Type a line to get a lean.'}</span></div>`;
+$('sh').innerHTML=`<div class="hd"><div style="display:flex;align-items:center;gap:10px">${logo(p.team)}<div><b>${p.name}</b><div class="mu">${p.team}, ${p.gp} games played</div></div></div><div style="display:flex;gap:6px">${pv?`<button class="x" onclick="det(${pv})" title="Previous player in the list">‹</button>`:''}${nt?`<button class="x" onclick="det(${nt})" title="Next player in the list">›</button>`:''}<button class="x" onclick="$('o').style.display='none'" title="Close">✕</button></div></div><div class="bd">
 ${ng}${lineBox}${lb(has?lean(p,l):null,l)}
-${sec('Averages')}<div class="g">${tl('Season avg',f(p.avg),'--a')}${tl('Median',f(p.med),'--a')}${tl('Last 10 avg',f(p.l10),'--f')}${tl('Last 5 avg',f(p.l5)+' ('+(tr5>=0?'+':'')+f(tr5)+')','--f')}${tl('Minutes',f(p.min),'--m')}${tl('Last 5 minutes',f(p.l5min),'--m')}</div>
-${sec('Floors (the PRA he reached in at least X% of games)')}<div class="g">${tl('Floor 90',p.f90+' (bets: '+r5(p.f90)+')','--up')}${tl('Floor 80',p.f80+' (bets: '+r5(p.f80)+')','--a')}${tl('Floor 70',p.f70,'--l')}</div>
-${sec('Consistency and splits')}<div class="g">${tl('Std dev',f(p.sd),'--a')}${tl('Low to high',p.mn+' to '+p.mx,'--a')}${tl('PRA per minute',f(p.avg/p.min,2),'--m')}${tl('Home avg',f(p.home),'--t')}${tl('Away avg',f(p.away),'--t')}${tl('Back-to-back',sb(p.b2b),'--f')}${tl('2+ days rest',sb(p.r2),'--f')}</div>
-${sec('Where it comes from (last '+G.length+' games)')}<div class="g">${tl('Points',f(av('p')),'--a')}${tl('Rebounds',f(av('r')),'--t')}${tl('Assists',f(av('a')),'--f')}</div>
-${sec('PRA by game')}<svg viewBox="0 0 ${W} ${H}" width="100%">${bars}${ly}</svg><div class="mu" style="margin:4px 0 12px">Last ${G.length} games, oldest to newest.${has?' Green bars beat your line ('+l+'), red bars did not.':' Type a line above to color the bars.'}</div>
+<div class="g">${tl('Points',f(av3(p,'pts','p')))}${tl('Rebounds',f(av3(p,'reb','r')))}${tl('Assists',f(av3(p,'ast','a')))}</div>
+<div class="g g2">${tl('PRA average',f(p.avg))}${tl('Last 5 PRA',f(p.l5),sg(d5)+' vs season')}</div>
+<div class="g g2">${tl('Minutes',f(p.min))}${tl('Last 5 minutes',f(p.l5min),sg(dm)+' vs season')}</div>
+<div class="g">${tl('Std dev',f(p.sd))}${tl('Low to high',p.mn+' to '+p.mx)}${tl('PRA per minute',f(p.avg/p.min,2))}</div>
+<div class="hh">PRA, last ${G15.length} games</div><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}${ly}</svg><div class="mu" style="margin:4px 0 4px">Oldest to newest.${has?' Green bars beat your line ('+l+'), red bars did not.':''}</div>
+<div class="hh">Every game this season (${G.length})</div>
 <table><tr><th>Date</th><th>Opp</th><th>Min</th><th>PTS</th><th>REB</th><th>AST</th><th>PRA</th></tr>`+
 [...G].reverse().map(x=>`<tr><td>${x.d.slice(5)}</td><td>${x.h?'vs':'@'} ${x.o}</td><td>${x.m}</td><td>${x.p}</td><td>${x.r}</td><td>${x.a}</td><td><b class="${has?(x.pra>l?'up':'dn'):''}">${x.pra}</b></td></tr>`).join('')+'</table></div>';
 $('sh').scrollTop=0;$('o').style.display='flex'}
@@ -226,13 +231,13 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--a','Avg','His mean PRA (points + rebounds + assists) over the games he played this season.'],
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','Type the sportsbook line (for example 38.5). It fills in automatically from the book you pick in the Lines from switch at the very top (DraftKings or FanDuel), which applies to both the Players and Bets tabs, when a PropLine key is set up in your repo. A dashed box is an automatic line, and anything you type replaces it. The line feeds the Lean and the over rates on the player page and the Picks in the Bets tab.'],
-['--l','Floor 90 and Floor 80','The PRA he reached or beat in at least 90% or 80% of his games. If your line is below his Floor 80, he cleared it in 80% or more of games. If your line is above his Avg, he usually falls short of it.'],
+['--l','Floor 90, 85 and 80','The PRA he reached or beat in at least 90%, 85% or 80% of his games. If your line is below his Floor 80, he cleared it in 80% or more of games. If your line is above his Avg, he usually falls short of it.'],
 ['--t','Lean (my suggestion)','Shown on the player page, and it drives the Picks card in the Bets tab. It says Over or Under once there is a line, or no lean when it is too close to call. I estimate his PRA from his season, last 10 and last 5 averages, adjusted for his minutes trend, the opponent, a back-to-back and home or away, and compare that with the line using how much he normally swings. The numbers: Over needs my combined chance to be 62% or more (Under 38% or less), my estimate at least 0.33 typical swings (std dev) beyond the line, and the line within 0.85 swings of his average. I only say Over when my estimate, his season average and his last 5 average are all clearly above the line, he went over it in 55% or more of his games, he has 12 or more games, his scoring is steady, his minutes are not dropping, and the line is close to his average (a line far from his average usually means the books know something, such as an injury). Under is the reverse. It does not know about injuries or lineup changes. Open the player page to see how I got it.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
 ['--a','Search, Teams, Today, Top, Min GP','Search a player by name. The Teams list marks teams with a game today with a basketball. Today shows only players whose team plays today (Eastern date). Top is how many rows to show and Min GP hides players below that many games played. Click a column header to sort, click again to reverse.'],
-['--l','Bets tab','Shows the games for today and tomorrow that have not started (a game disappears at tip-off). Choose the day at the top of the tab; the DraftKings or FanDuel switch above the tabs applies here too. The Picks card lists every Over and Under pick for that day in one place, strongest first, using the same rule as the Lean column and the chosen book\'s lines (a line you typed always wins; players with no line from that book are skipped). Below it, each game lists both teams\' players with their Floor 90 (green) and Floor 80 (orange) rounded down to the nearest 5, for example 42 becomes 40 and 39 becomes 35, minimum 10. Players whose Floor 90 is below 10 are left out.'],
-['--f','Player page','Opens when you click a name. At the top, the arrows move to the previous or next player in the list you were looking at, and the cross closes it (the Escape key works too). Next game shows the opponent, the date and how much that team gives up. Line: type or change the line here and everything on the page updates. Under it is how often he went over it this season, in the last 10 and in the last 5. Lean explains every step of my suggestion. Averages cover season, median, last 10, last 5 and minutes. Floors show his real Floor 90, 80 and 70 and the rounded number for bets. Consistency and splits show how much he swings (std dev), his low and high, PRA per minute, home and away averages, and back-to-back and rested averages (n/a if fewer than 5 games). Where it comes from splits his last 15 games into points, rebounds and assists. The chart shows each game with the value on top, and the table lists the last 15 games with PRA in green or red against your line.'],
+['--l','Bets tab','Shows the games for today and tomorrow that have not started (a game disappears at tip-off). Choose the day at the top of the tab; the DraftKings or FanDuel switch above the tabs applies here too. The Picks card lists every Over and Under pick for that day in one place, strongest first, using the same rule as the Lean column and the chosen book\'s lines (a line you typed always wins; players with no line from that book are skipped). Below it, each game lists both teams\' players with their Floor 90 (green), Floor 85 (blue) and Floor 80 (orange) rounded down to the nearest 5, for example 42 becomes 40 and 39 becomes 35, minimum 10. Players whose Floor 90 is below 10 are left out.'],
+['--f','Player page','Opens when you click a name. The arrows at the top move to the previous or next player in your list; the cross (or Escape) closes it. In order of importance: the next game and what that opponent gives up; the line (type or change it here and everything updates); my Lean with every step behind it; his season points, rebounds and assists; PRA average and last 5; minutes and last 5 minutes; his std dev, low to high and PRA per minute; a chart of his last 15 games with the PRA on each bar; and a table of every game this season, with PRA in green or red against your line.'],
 ['--n','Staying up to date','The Updated chip at the top shows when the data was last built and how long ago that was. Its dot is green normally and turns orange when the data is more than 2 hours old. The data only refreshes when the workflow runs: GitHub\'s own timer is unreliable, so an outside hourly timer (cron-job.org) is needed for a refresh every hour. The page checks for new data when you reopen it and every 5 minutes, so you do not need to close the app. When the page itself is changed, close and reopen the app once.']];
 $('sh').innerHTML=`<div class="hd"><div><b>How to read this</b><div style="opacity:.9">Past stats, step by step</div></div><button class="x" onclick="$('o').style.display='none'">✕</button></div><div class="bd">`+
 I.map(x=>`<div class="hp" style="--c:var(${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')+
