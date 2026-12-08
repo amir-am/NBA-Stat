@@ -450,8 +450,8 @@ def build(rows, sched, season, now):
                 if h_ and a_:
                     sch.append({"utc": t_, "date": et_iso(t_), "home": h_, "away": a_})
     sch.sort(key=lambda x: x["utc"])
-    days_ = sorted({x["date"] for x in sch})[:3]
-    sch = [x for x in sch if x["date"] in days_]
+    last_day = (dt.date.fromisoformat(et_iso(now.strftime("%Y-%m-%dT%H:%M:%SZ"))) + dt.timedelta(days=2)).isoformat()
+    sch = [x for x in sch if x["date"] <= last_day]   # today, tomorrow and the day after (Eastern)
     by = defaultdict(list)
     for x in sorted(R, key=lambda x: x["date"]):
         by[x["id"]].append(x)
