@@ -65,6 +65,7 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-left:6px;vertical-align:1px}
 .bkbar{padding-top:10px}.upbtn{flex:none;font-weight:600;font-size:13px;border:1px solid var(--bd);border-radius:11px;padding:8px 12px;background:var(--card);color:var(--ac)}.upbtn:hover{border-color:var(--ac)}.upbtn.busy{opacity:.6;pointer-events:none}
 .fr,.cl{gap:6px}.fr div,.cl b{width:54px}.fb small{font-size:11px;font-weight:500;color:var(--mu);margin-left:2px}.pr>div:first-child{min-width:0}.pr .n{overflow:hidden;text-overflow:ellipsis}
+.mgin{width:90px;background:var(--sub);border:1px solid transparent;border-radius:9px;padding:7px 10px}.mgin:focus{outline:0;border-color:var(--ac);background:var(--card)}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div><input id="q" placeholder="Search a player"></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button></div>
@@ -72,16 +73,16 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 <div id="upmsg" class="mu" style="display:none;padding:6px 16px 0"></div>
 <div id="v1">
 <div class="bar">
-<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="50"></label><label>Min GP <input id="mg" type="number" value="15"></label></div>
+<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="50"></label></div>
 <div id="lb" class="lbn" style="display:none"></div>
 <div class="panel"><div id="w"><table><thead id="th"></thead><tbody id="b"></tbody></table></div><div id="em" class="mu" style="padding:14px 16px"></div></div>
-<div class="note" id="nt">These are past results, not predictions, and small samples early in the season are unreliable. Floor 90 is the PRA a player reached in at least 90% of games. Allowed is the PRA the next opponent gives up per game (#1 gives up the most). Tap a name for full details.</div>
 </div>
 <div id="v2" style="display:none"></div>
 <div id="o" onclick="if(event.target==this)this.style.display='none'"><div class="sh" id="sh"></div></div>
 <script>
 const $=i=>document.getElementById(i);
-const MG=()=>{const v=+$('mg').value;return v>0?v:15};
+let BMG=15;try{const v=+localStorage.getItem('bmg');if(v>0)BMG=v}catch(e){}
+const MG=()=>BMG;
 let VIS=[],D,T,S={k:1,d:-1},L={},TM='',TD=false,TODAY='';
 try{L=JSON.parse(localStorage.getItem('lines')||'{}')}catch(e){}
 const et=s=>{try{const d=new Date(s.replace(' UTC','Z').replace(' ','T'));return d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET'}catch(e){return s}};
@@ -125,6 +126,7 @@ const C=[
 let BD='',BK='dk';try{BK=localStorage.getItem('bk')||'dk'}catch(e){}
 const BN={dk:'DraftKings',fd:'FanDuel'};
 function renderBook(){$('bkseg').innerHTML=['dk','fd'].map(k=>`<button class="${k==BK?'on':''}" onclick="setBook('${k}')">${BN[k]}</button>`).join('')}
+function setMG(v){const n=Math.round(+v);BMG=n>0?n:15;try{localStorage.setItem('bmg',BMG)}catch(e){}bets()}
 function setBook(k){BK=k;try{localStorage.setItem('bk',k)}catch(e){}renderBook();if(D){draw();if($('v2').style.display!='none')bets()}}
 const r5=x=>Math.floor(x/5)*5;
 function tab(n){$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
@@ -141,32 +143,32 @@ function picks(g){const o=[];[g.away,g.home].forEach(t=>D.players.filter(p=>p.te
 const r=lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});if(r&&r.v!='Neither')o.push({p,t,l:lf.l,src:lf.src,r})}));
 return o.sort((a,b)=>Math.abs(b.r.p-.5)-Math.abs(a.r.p-.5))}
 function bets(){
-const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),days=[TODAY,tmw],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
-G0=games().filter(g=>g.date==TODAY||g.date==tmw),G=G0.filter(g=>!started(g));
+const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw,d3],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
+G0=games().filter(g=>days.includes(g.date)),G=G0.filter(g=>!started(g));
 if(!days.includes(BD))BD=G.some(g=>g.date==TODAY)?TODAY:tmw;
 const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
 const hasLine=(p,g)=>{const b=p.lines_by_date&&p.lines_by_date[g.date];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))||(!b&&p.line!=null&&p.next&&gday(p.next)==g.date)};
 const rows=(t,g)=>{const a=D.players.filter(p=>p.team==t&&p.gp>=MG()&&p.f90>=10).sort((x,y)=>r5(y.f90)-r5(x.f90)||r5(f85(y))-r5(f85(x))||r5(y.f80)-r5(x.f80)||y.avg-x.avg);
 return a.length?a.map(p=>`<div class="pr"><div><div class="n">${sn(p.name)}${hasLine(p,g)?'<span class="dot" title="Has a line at a bookmaker, so he is expected to play"></span>':''}</div><div class="mu">${p.gp} games, avg ${f(p.avg)}</div></div><div class="fr">${[p.f90,f85(p),p.f80].map(x=>`<div class="fb">${r5(x)}<small>(${x})</small></div>`).join('')}</div></div>`).join(''):'<div class="pr"><span class="mu">No players with 10+ games and a Floor 90 of 10 or more</span></div>'};
 const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).length,all=day.flatMap(g=>picks(g).map(x=>Object.assign({g},x))).sort((a,b)=>Math.abs(b.r.p-.5)-Math.abs(a.r.p-.5));
-let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=lgp()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
+let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
 const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg">${day.length} game${day.length==1?'':'s'}</div></div>
 <div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}
+<div class="cl2">Min games played</div><input class="mgin" type="number" inputmode="numeric" value="${MG()}" onchange="setMG(this.value)">
 <div class="stats two"><div class="st"><b>${all.length}</b><span>Picks</span></div><div class="st"><b>${have}<small>/${elig}</small></b><span>Players with line</span></div></div></div>`;
 const picksCard=`<div class="gc"><div class="gh"><span>Picks</span><span class="tp">strongest first</span></div>`+(all.length?all.map(x=>`<div class="pr"><div class="who">${logo(x.t)}<div><div class="n">${sn(x.p.name)}</div><div class="mu">${x.g.away} @ ${x.g.home}${x.g.utc&&gtime(x.g)?', '+gtime(x.g)+' ET':''}</div></div></div><div style="text-align:right"><span class="ls ${lc(x.r.v)}">${x.r.v} ${x.l}</span>${x.src=='your line'?'<div class="mu">your line</div>':''}</div></div>`).join(''):'<div class="pr"><span class="mu">No Over or Under picks for this day.</span></div>')+'</div>';
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
 $('v2').innerHTML=head+picksCard+day.map(g=>`<div class="gc"><div class="gh">${logo(g.away)}<span>${g.away} @ ${g.home}</span>${logo(g.home)}<span class="tp">${g.utc&&gtime(g)?gtime(g)+' ET':''}</span></div>
-<div class="th2">${logo(g.away)} ${g.away}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.away,g)}<div class="th2">${logo(g.home)} ${g.home}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.home,g)}</div>`).join('')+
-'<div class="note">The green dot next to a player means a bookmaker has a line on him, so he is expected to play. Picks use the same rule as the Lean column and are recalculated for the book you choose; a line you typed always wins. The three numbers by each player are his Floor 90 (F90), Floor 85 (F85) and Floor 80 (F80) rounded down to the nearest 5 (42 becomes 40, 39 becomes 35, minimum 10), with his real number in brackets, for example 40 (42). Floor 90 is the PRA he reached or beat in at least 90% of his games, Floor 85 in at least 85% and Floor 80 in at least 80%. Past results, not predictions.</div>'}
+<div class="th2">${logo(g.away)} ${g.away}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.away,g)}<div class="th2">${logo(g.home)} ${g.home}<span class="cl"><b>F90</b><b>F85</b><b>F80</b></span></div>${rows(g.home,g)}</div>`).join('')}
 function today(){TD=!TD;$('td').classList.toggle('on',TD);draw()}
 function srt(i){S=S.k==i?{k:i,d:-S.d}:{k:i,d:(i==0||i==9||i==10)?1:-1};draw()}
 const dd=(a,b)=>Math.round((Date.parse(b+'T12:00Z')-Date.parse(a+'T12:00Z'))/864e5);
 const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
 const cdf=z=>.5*(1+erf(z/Math.SQRT2));
 const LP=.62,LZ=.33,LH=.55,LCV=.30,LFAR=.85;
-const lgp=()=>Math.max(MG(),15);
+const lgp=()=>15;
 let LM=null;
 function lean(p,l,nx){const N=nx||p.next;
 if(isNaN(l))return null;
@@ -205,15 +207,14 @@ function resetLines(){if(!confirm('Remove all the lines you typed and go back to
 function draw(){
 $('th').innerHTML='<tr>'+C.map((c,i)=>`<th class="${c.g?'sb':''} ${S.k==i?'on':''} ${c.c||''}"${c.g?` onclick="srt(${i})" title="Click to sort"`:''}>${c.l}${c.g?`<span class="ar${S.k==i?' on':''}">${S.k==i&&S.d>0?'↑':'↓'}</span>`:''}</th>`).join('')+'</tr>';
 const q=$('q').value.toLowerCase();
-const mg=+$('mg').value,N=+$('tp').value||50;
+const N=+$('tp').value||50;
 const base=D.players.filter(p=>p.avg>=10&&(!TM||p.team==TM)&&(!TD||plays(p))&&p.name.toLowerCase().includes(q)).sort((x,y)=>y.avg-x.avg);
-let a=base.filter(p=>p.gp>=mg),fill=0;
-a=a.slice(0,N);
+let a=base.slice(0,N),fill=0;
 const g=C[S.k].g;a.sort((x,y)=>{const u=g(x),v=g(y);if(u==null)return 1;if(v==null)return-1;return(u>v?1:u<v?-1:0)*S.d});
 VIS=a.map(p=>p.id);
 $('b').innerHTML=a.map((p,r)=>{try{return '<tr>'+C.map((c,i)=>`<td class="${c.c||''}"${i==0?` onclick="det(${p.id})" title="Click for details"`:''}>${c.r(p,r)}</td>`).join('')+'</tr>'}catch(e){console.log(e);return ''}}).join('');
 a.forEach(res);$('em').textContent=a.length?(fill?'Only '+(a.length-fill)+' players have '+mg+'+ games, so '+fill+' players with fewer games were added to fill the list.':''):(TD?'No players with a game today in the data. The data was last updated '+et(D.updated)+'.':'No players match.')}
-function rankOf(p,get){const v=get(p);if(v==null||isNaN(v))return null;let c=0,n=0;D.players.forEach(q=>{if(q.gp<MG())return;const w=get(q);if(w==null||isNaN(w))return;n++;if(w>v)c++});return n?{r:c+1,n}:null}
+function rankOf(p,get){const v=get(p);if(v==null||isNaN(v))return null;let c=0,n=0;D.players.forEach(q=>{if(q.gp<15)return;const w=get(q);if(w==null||isNaN(w))return;n++;if(w>v)c++});return n?{r:c+1,n}:null}
 function det(id){
 const p=D.players.find(x=>x.id==id),G=glog(p),G15=G.slice(-15),l=parseFloat(lv(p)),has=!isNaN(l);
 const mx=Math.max(...G15.map(x=>x.pra),has?l:0)*1.12,W=340,H=140,bw=W/Math.max(G15.length,1);
@@ -229,9 +230,8 @@ $('sh').innerHTML=`<div class="hd"><div style="display:flex;align-items:center;g
 <div class="g g2">${tl('PRA average',f(p.avg),q=>q.avg)}${tl('Last 5 PRA',f(p.l5),q=>q.l5,sg(d5)+' vs season')}</div>
 <div class="g g2">${tl('Minutes',f(p.min),q=>q.min)}${tl('Last 5 minutes',f(p.l5min),q=>q.l5min,sg(dm)+' vs season')}</div>
 <div class="g">${tl('Std dev',f(p.sd))}${tl('Low to high',p.mn+' to '+p.mx)}${tl('PRA per minute',f(p.avg/p.min,2),ppm)}</div>
-<div class="mu" style="margin:-4px 2px 10px">Ranks compare him with players who have ${MG()} or more games. Green means top 10.</div>
 ${lineBox}${lb(has?lean(p,l):null,l)}
-<div class="hh">PRA, last ${G15.length} games</div><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}${ly}</svg><div class="mu" style="margin:4px 0 4px">Oldest to newest.${has?' Green bars beat your line ('+l+'), red bars did not.':''}</div>
+<div class="hh">PRA, last ${G15.length} games</div><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}${ly}</svg>
 <div class="hh">Season Stat</div>
 <table><tr><th>Date</th><th>Opp</th><th>Min</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>PRA</th></tr>`+
 [...G].reverse().map(x=>`<tr><td>${x.d.slice(5)}</td><td>${x.h?'vs':'@'} ${x.o}</td><td>${x.m}</td><td>${x.p}</td><td>${x.r}</td><td>${x.a}</td><td>${x.s||0}</td><td>${x.b||0}</td><td><b class="${has?(x.pra>l?'up':'dn'):''}">${x.pra}</b></td></tr>`).join('')+'</table></div>';
@@ -242,30 +242,28 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','Type the sportsbook line (for example 38.5). It fills in automatically from the book you pick in the Lines from switch at the very top (DraftKings or FanDuel), which applies to both the Players and Bets tabs, when a PropLine key is set up in your repo. A dashed box is an automatic line, and anything you type replaces it. The line feeds the Lean and the over rates on the player page and the Picks in the Bets tab.'],
 ['--l','F90, F85 and F80 (floors)','The PRA he reached or beat in at least 90%, 85% or 80% of his games. If your line is below his Floor 80, he cleared it in 80% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--t','Lean (my suggestion)','Shown on the player page, and it drives the Picks card in the Bets tab. It says Over or Under once there is a line, or no lean when it is too close to call. I estimate his PRA from his season, last 10 and last 5 averages, adjusted for his minutes trend, the opponent, a back-to-back and home or away, and compare that with the line using how much he normally swings. The numbers: Over needs my combined chance to be 62% or more (Under 38% or less), my estimate at least 0.33 typical swings (std dev) beyond the line, and the line within 0.85 swings of his average. I only say Over when my estimate, his season average and his last 5 average are all clearly above the line, he went over it in 55% or more of his games, he has at least 15 games (or your Min GP if higher), his scoring is steady, his minutes are not dropping, and the line is close to his average (a line far from his average usually means the books know something, such as an injury). Under is the reverse. It does not know about injuries or lineup changes. Open the player page to see how I got it.'],
+['--t','Lean (my suggestion)','Shown on the player page, and it drives the Picks card in the Bets tab. It says Over or Under once there is a line, or no lean when it is too close to call. I estimate his PRA from his season, last 10 and last 5 averages, adjusted for his minutes trend, the opponent, a back-to-back and home or away, and compare that with the line using how much he normally swings. The numbers: Over needs my combined chance to be 62% or more (Under 38% or less), my estimate at least 0.33 typical swings (std dev) beyond the line, and the line within 0.85 swings of his average. I only say Over when my estimate, his season average and his last 5 average are all clearly above the line, he went over it in 55% or more of his games, he has at least 15 games, his scoring is steady, his minutes are not dropping, and the line is close to his average (a line far from his average usually means the books know something, such as an injury). Under is the reverse. It does not know about injuries or lineup changes. Open the player page to see how I got it.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
-['--a','Search, Teams, Today, Top, Min GP','Search a player by name. The Teams list marks teams with a game today with a basketball. Today shows only players whose team plays today (Eastern date). Top is how many rows to show and Min GP (15 by default) hides players below that many games played, and the same number is used for the Bets tab, the ranks on the player page and the Lean. Click a column header to sort, click again to reverse.'],
-['--l','Bets tab','Shows the games for today and tomorrow that have not started (a game disappears at tip-off). Choose the day at the top of the tab; the DraftKings or FanDuel switch above the tabs applies here too. The Picks card lists every Over and Under pick for that day in one place, strongest first, using the same rule as the Lean column and the chosen book\'s lines (a line you typed always wins; players with no line from that book are skipped). Below it, each game lists both teams\' players with their Floor 90 (green), Floor 85 (blue) and Floor 80 (orange) rounded down to the nearest 5, for example 42 becomes 40 and 39 becomes 35, minimum 10. Only players with at least your Min GP games (15 by default) and a Floor 90 of 10 or more are listed. A small green dot next to a name means a bookmaker (DraftKings or FanDuel) has a line on him, which means he is expected to play.'],
-['--f','Player page','Opens when you click a name. The arrows at the top move to the previous or next player in your list; the cross (or Escape) closes it. From the top: his season averages for points, rebounds, assists, steals and blocks; PRA average and last 5; minutes and last 5 minutes; std dev, low to high and PRA per minute. Under most numbers is his rank, such as #5 of 214, among players with your Min GP or more games (green means top 10). Then the line (type or change it here and everything updates), my Lean with every step behind it, a chart of his last 15 games with the PRA on each bar, and Season Stat, a table of every game this season with PRA in green or red against your line.'],
-['--n','Staying up to date','The Updated chip at the top shows when the data was last built and how long ago that was. Its dot is green normally and turns orange when the data is more than 2 hours old. The data only refreshes when the workflow runs: GitHub\'s own timer is unreliable, so an outside hourly timer (cron-job.org) is needed for a refresh every hour. The page checks for new data when you reopen it and every 5 minutes, so you do not need to close the app. When the page itself is changed, close and reopen the app once.']];
+['--a','Search, Teams, Today, Top','Search a player by name. The Teams list marks teams with a game today with a basketball. Today shows only players whose team plays today (Eastern date). Top is how many rows to show. Click a column header to sort, click again to reverse. The Players tab lists every player averaging 10.0 PRA or more; there is no games-played minimum here.'],
+['--l','Bets tab','Shows the games for today, tomorrow and the day after that have not started (a game disappears at tip-off). Choose the day at the top of the tab. Min games played is a number only this tab uses (15 by default, remembered on your phone): players with fewer games are left out of the lists. The Lines from switch above the tabs picks DraftKings or FanDuel for both tabs. The Picks card lists every Over and Under pick for that day in one place, strongest first, using the same rule as the Lean and that book\'s lines (a line you typed always wins; players with no line from that book are skipped). Below it, each game lists both teams\' players with their Floor 90 (green), Floor 85 (blue) and Floor 80 (orange) rounded down to the nearest 5, with his real number in brackets, for example 40 (42); minimum 10, and only players whose Floor 90 is 10 or more are listed. A small green dot next to a name means DraftKings or FanDuel has a line on him, so he is expected to play.'],
+['--f','Player page','Opens when you click a name. The arrows at the top move to the previous or next player in your list; the cross (or Escape) closes it. From the top: his season averages for points, rebounds, assists, steals and blocks; PRA average and last 5; minutes and last 5 minutes; std dev, low to high and PRA per minute. Under most numbers is his rank, such as #5 of 214, among players with 15 or more games (green means top 10). Then the line (type or change it here and everything updates), my Lean with every step behind it, a chart of his last 15 games with the PRA on each bar (green bars beat your line, red bars did not, oldest to newest), and Season Stat, a table of every game this season with PRA in green or red against your line.'],
+['--n','Updating the data','The data is no longer refreshed automatically. Press the Update button (next to DraftKings and FanDuel) whenever you want fresh data. The first time, paste your GitHub token; it is saved only on this device. The button starts the update, waits for it to finish (usually 1 to 3 minutes) and shows the new data by itself. The Updated chip at the top shows how long ago the data was built. If GitHub rejects the token, the page asks for a new one. When the page itself is changed, close and reopen the app once.']];
 $('sh').innerHTML=`<div class="hd"><div><b>How to read this</b><div style="opacity:.9">Past stats, step by step</div></div><button class="x" onclick="$('o').style.display='none'">✕</button></div><div class="bd">`+
 I.map(x=>`<div class="hp" style="--c:var(${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')+
 `<div class="hh">A quick routine</div><div class="hp" style="--c:var(--up)"><span>1. Type or pick the line (use the Lines from switch at the top). 2. Open the player and check how often he went over it and the Lean. 3. Compare the line with his floors. 4. Check form (L5, the Last 5 bars) and minutes. 5. Check the opponent rank (Allowed). 6. Check injury and lineup news elsewhere, because this page does not have it and it often matters most.</span></div>
 <div class="hh">Keep in mind</div><div class="hp" style="--c:var(--dn)"><span>These are past results, not predictions. Sportsbooks already price in most of this. Early in the season the samples are small. At typical odds of -110 you need to win about 52.4% of bets just to break even, so a 60% hit rate over 5 games is not a proven edge. Only bet what you can afford to lose.</span></div><div class="hh">Your typed lines</div><div class="hp" style="--c:var(--t)"><span>Lines you type are saved on this phone and replace the automatic lines. Clear a single box to bring its automatic line back, or clear them all: <button class="chip" onclick="resetLines()">Clear my typed lines</button></span></div><div class="hh">Data status</div><div class="hp" style="--c:var(--n)"><span>Latest finished game in the data: ${D.through||'unknown'} (Eastern date).<br>Games ESPN added on the last run, because the box-score file was behind: ${D.recent_games_added??'n/a'}.<br>Lines: ${D.lines_source?D.lines_count+' players from '+D.lines_source:'none yet'}.<br>Data built ${upMin()??'?'} minutes ago.</span></div></div>`;
 $('o').style.display='flex'}
 setInterval(()=>{if(D&&$('v2').style.display!='none')bets()},60000);
-const NOTE0=$('nt').textContent;
 let UP='';
 const upMin=()=>{const d=new Date(UP.replace(' UTC','Z').replace(' ','T'));return isNaN(d)?null:Math.max(0,Math.round((Date.now()-d)/60000))};
 function renderUpd(){const m=upMin();if(m==null)return;
 const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
-$('ch').innerHTML=`<span>Updated ${ago}</span>`;$('ch').classList.toggle('old',m>120)}
+$('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;LM=null;
 $('se').textContent='NBA regular season '+d.season;
 UP=d.updated;renderUpd();renderBook();
-$('nt').textContent=NOTE0+(d.lines_source?' Lines are filled in automatically from '+d.lines_source+' ('+d.lines_count+' players). A dashed box is an automatic line. Type over it to change it; your typed lines are saved.':'');
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 const pt={};d.players.forEach(p=>{if(plays(p))pt[p.team]=1});
@@ -273,7 +271,7 @@ const sel=$('tm'),cur=sel.value;
 if(sel.options)while(sel.options.length>1)sel.remove(1);
 [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>sel.add(new Option(t+(pt[t]?' 🏀':''),t)));
 sel.value=cur;
-if(first){sel.addEventListener('change',()=>{TM=sel.value;draw()});['tp','mg','q'].forEach(i=>$(i).addEventListener('input',()=>{draw();if($('v2').style.display!='none')bets()}))}
+if(first){sel.addEventListener('change',()=>{TM=sel.value;draw()});['tp','q'].forEach(i=>$(i).addEventListener('input',()=>{draw();if($('v2').style.display!='none')bets()}))}
 draw();if($('v2').style.display!='none')bets()}
 const REPO=(()=>{const hn=location.hostname,pp=location.pathname.split('/')[1];return hn.endsWith('github.io')&&pp?hn.split('.')[0]+'/'+pp:'amir-am/NBA-Stat'})();
 let upBusy=false;
@@ -306,6 +304,6 @@ const t=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 if(!D||d.updated!==D.updated||t!==TODAY)apply(d,!D)}).catch(e=>{if(!D)$('se').textContent='No data yet ('+e+')'}).then(()=>{busy=false})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 window.addEventListener('pageshow',refresh);window.addEventListener('focus',refresh);
-setInterval(refresh,300000);setInterval(()=>{if(UP)renderUpd()},60000);document.addEventListener('keydown',e=>{if(e.key=='Escape')$('o').style.display='none'});
+setInterval(()=>{if(UP)renderUpd()},60000);document.addEventListener('keydown',e=>{if(e.key=='Escape')$('o').style.display='none'});
 refresh();
 </script></body></html>
