@@ -1,9 +1,5 @@
 name: Update NBA stats
 on:
-  schedule:
-    # Backup only: GitHub's own schedule is best-effort and often skips or delays runs.
-    # The reliable hourly trigger is an outside timer that calls workflow_dispatch (see the setup steps).
-    - cron: "30 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
