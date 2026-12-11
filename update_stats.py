@@ -466,7 +466,7 @@ def build(rows, sched, season, now):
         t = g[-1]["team"]
         P.append(dict(
             id=pid, name=g[0]["name"], team=t, gp=len(g), avg=m(v), med=st.median(v),
-            f90=floor_pct(v, 90), f80=floor_pct(v, 80), f70=floor_pct(v, 70),
+            f95=floor_pct(v, 95), f90=floor_pct(v, 90),
             l5=m(v[-5:]), l10=m(v[-10:]), min=m([x["min"] for x in g]), l5min=m([x["min"] for x in g[-5:]]),
             sd=round(st.stdev(v), 2), mn=min(v), mx=max(v),
             home=m([x["pra"] for x in g if x["home"]]), away=m([x["pra"] for x in g if not x["home"]]),
