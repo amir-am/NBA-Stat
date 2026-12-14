@@ -170,6 +170,17 @@ const LP=.62,LZ=.33,LH=.55,LCV=.30,LFAR=.85;
 const lgp=()=>15;
 let LM=null;
 function lm(){if(LM==null){const a=Object.values(T).map(x=>x.allowed);LM=a.reduce((x,y)=>x+y,0)/a.length}return LM}
+let ENV=null;
+function env(){
+if(ENV)return ENV;
+const opp={},gm={},last={};
+(typeof D!=='undefined'&&D?D.players:[]).forEach(q=>{const G=glog(q);if(G.length<8||!(q.avg>0))return;
+G.forEach(x=>{const o=opp[x.o]||(opp[x.o]={s:0,n:0});o.s+=x.pra/q.avg-1;o.n++;
+const k=x.d+'|'+[q.team,x.o].sort().join('-'),g=gm[k]||(gm[k]={t:0,a:[q.team,x.o]});g.t+=x.pra;
+if(!last[q.team]||x.d>last[q.team])last[q.team]=x.d})});
+const tm={};let tot=0,cnt=0;Object.values(gm).forEach(g=>{tot+=g.t;cnt++;g.a.forEach(t=>{(tm[t]||(tm[t]={s:0,n:0})).s+=g.t;tm[t].n++})});
+return ENV={opp,tm,last,lg:cnt?tot/cnt:1}}
+const cl=(x,m)=>Math.max(-m,Math.min(m,x));
 function predict(p,nx){
 const N=nx||p.next,G=glog(p),w=[],S=(a,k)=>a.reduce((s,x)=>s+x[k],0);
 let r,r10,r5,m,m10,m5;
@@ -180,10 +191,18 @@ const rate=.5*r+.3*r10+.2*r5;let mins=.5*m+.3*m10+.2*m5;
 w.push('Role: '+f(mins)+' projected minutes (season '+f(m)+', last 10 '+f(m10)+', last 5 '+f(m5)+')');
 w.push('Rate: '+f(rate,2)+' PRA per minute (season '+f(r,2)+', last 10 '+f(r10,2)+', last 5 '+f(r5,2)+')');
 if(N&&p.next){const ld=(nx&&gday(p.next)<gday(nx))?gday(p.next):(G.length?G[G.length-1].d:null);if(ld&&dd(ld,gday(N))==1){mins*=.96;w.push('Back-to-back: minutes cut 4%')}}
-let v=rate*mins;
-const o=N&&T[N.opp];if(o){const a=v*.4*((o.allowed-lm())/lm());if(Math.abs(a)>=.2){v+=a;w.push((a>0?'+':'')+f(a)+' opponent '+N.opp+' (#'+o.rank+' in PRA allowed, 40% of the gap counted)')}}
+let v=rate*mins,mx=1;
+if(N&&N.opp){const E=env(),pc=x=>(x>=0?'+':'')+(x*100).toFixed(1)+'%';
+const oe=E.opp[N.opp];
+if(oe&&oe.n>=20){const e=cl(oe.s/(oe.n+30),.12);mx*=1+e;w.push('Opponent '+N.opp+': players facing them score '+pc(e)+' vs their own norm ('+oe.n+' player-games)')}
+const vs=G.filter(x=>x.o==N.opp);
+if(vs.length){const dev=(vs.reduce((s,x)=>s+x.pra,0)/vs.length)/p.avg-1,a=cl(.25*vs.length/(vs.length+6)*dev,.05);mx*=1+a;w.push('His games vs '+N.opp+': '+vs.length+', '+pc(dev)+' vs his average ('+pc(a)+' counted)')}
+const t1=E.tm[p.team],t2=E.tm[N.opp];
+if(t1&&t2&&t1.n>=5&&t2.n>=5){const a=cl(.3*(((t1.s/t1.n+t2.s/t2.n)/2)/E.lg-1),.04);if(Math.abs(a)>=.003){mx*=1+a;w.push('Game environment (pace and scoring of both teams): '+pc(a))}}
+if(E.last[N.opp]&&dd(E.last[N.opp],gday(N))==1){mx*=1.015;w.push('Opponent is on the second night of a back-to-back: +1.5%')}
+mx=1+cl(mx-1,.15);v*=mx}
 if(N&&p.gp>=15){const ha=N.home?p.home:p.away;if(ha!=null){const a=.25*(ha-p.avg);if(Math.abs(a)>=.2){v+=a;w.push((a>0?'+':'')+f(a)+' '+(N.home?'home':'away')+' (25% of his split counted)')}}}
-return{v,parts:w}}
+return{v,parts:w,mx}}
 const pnext=p=>p._pn!==undefined?p._pn:(p._pn=p.next?predLeg(p,p.next,bookGap(p,gday(p.next))).v:null);
 const bookGap=(p,d)=>{const b=p.lines_by_date&&p.lines_by_date[d];return b&&b.dk!=null&&b.fd!=null?Math.abs(b.dk-b.fd):0};
 function predLeg(p,nx,gap){
@@ -199,17 +218,19 @@ return{v:why.length?null:v,why,mu,pm,hs,h10,chance:Math.min(pm,hs)}}
 function lean(p,l,nx,x){
 if(isNaN(l))return null;
 if(p.gp<lgp())return{v:'Neither',p:.5,w:['Fewer than '+lgp()+' games, sample too small']};
-const P=predict(p,nx||p.next),mu=P.v,w=[...P.parts],n=p.pra.length,k10=p.pra.slice(-10),sd=Math.max(p.sd||0,3),med=p.med??p.avg;
-const over=p.pra.filter(v=>v>l).length,os=over/n,o10=k10.filter(v=>v>l).length/k10.length,gz=(mu-l)/sd,pr=.6*cdf(gz)+.4*(over+5)/(n+10);
-w.push('Expected PRA '+f(mu)+' vs line '+l+' (typical swing '+f(sd)+')');
-w.push('History: over this line in '+over+' of '+n+' games ('+Math.round(100*os)+'%), last 10: '+Math.round(100*o10)+'%');
-w.push('Rule: Over needs the prediction, season, last 10, last 5 and median PRA all clearly above the line, over it in '+Math.round(LH*100)+'%+ of his games and at least half of the last 10; Under is the reverse. Safety checks follow.');
+const P=predict(p,nx||p.next),mu=P.v,mxv=P.mx||1,A=y=>y*mxv,la=l/mxv,w=[...P.parts],n=p.pra.length,k10=p.pra.slice(-10),sd=Math.max(p.sd||0,3),med=p.med??p.avg;
+const over=p.pra.filter(v=>v>la).length,os=over/n,o10=k10.filter(v=>v>la).length/k10.length,gz=(mu-l)/sd,pr=.6*cdf(gz)+.4*(over+5)/(n+10);
+w.push('Expected PRA '+f(mu)+' vs line '+l+' (typical swing '+f(sd)+'). Matchup factor x'+mxv.toFixed(3)+(mxv==1?' (no opponent data)':''));
+w.push('History against the line, adjusted for the matchup (line '+l+' / '+mxv.toFixed(3)+' = '+f(la)+'): over in '+over+' of '+n+' games ('+Math.round(100*os)+'%), last 10: '+Math.round(100*o10)+'%');
+w.push('Rule: Over needs the matchup-adjusted expectation, season, last 10, last 5 and median all above the line by a clear margin, plus '+Math.round(LH*100)+'%+ of his games and half of his last 10 over the adjusted line; Under is the reverse. Safety checks follow.');
 let v='Neither';
-if(pr>=LP&&p.avg>=l&&p.l10>=l&&p.l5>=l&&med>=l&&gz>=LZ&&os>=LH&&o10>=.5)v='Over';
-else if(pr<=1-LP&&p.avg<=l&&p.l10<=l&&p.l5<=l&&med<=l&&gz<=-LZ&&os<=1-LH&&o10<=.5)v='Under';
+if(pr>=LP&&A(p.avg)>=l&&A(p.l10)>=l&&A(p.l5)>=l&&A(med)>=l&&gz>=LZ&&os>=LH&&o10>=.5)v='Over';
+else if(pr<=1-LP&&A(p.avg)<=l&&A(p.l10)<=l&&A(p.l5)<=l&&A(med)<=l&&gz<=-LZ&&os<=1-LH&&o10<=.5)v='Under';
 if(v!='Neither'){const g=[],dm=p.l5min-p.min;
 if(sd/p.avg>LCV)g.push('his games vary a lot (swing '+f(sd)+' on an average of '+f(p.avg)+')');
-if(Math.abs(l-p.avg)>LFAR*sd)g.push('the line '+l+' is far from his average '+f(p.avg)+', so books may know about an injury or role change');
+if(Math.abs(l-A(p.avg))>LFAR*sd)g.push('the line '+l+' is far from his matchup-adjusted average '+f(A(p.avg))+', so books may know about an injury or role change');
+if(v=='Over'&&mxv<.92)g.push('the matchup is brutal for him ('+Math.round((1-mxv)*100)+'% cut): do not fight the opponent');
+if(v=='Under'&&mxv>1.08)g.push('the matchup is a gift for him ('+Math.round((mxv-1)*100)+'% lift): do not fight the opponent');
 if((v=='Over'&&dm<-1.5)||(v=='Under'&&dm>1.5))g.push('his minutes are trending the wrong way ('+f(p.l5min)+' last 5 vs '+f(p.min)+')');
 if(x&&x.gap>=2)g.push('DraftKings and FanDuel differ by '+f(x.gap)+' points, a sign of news or uncertainty');
 if(g.length){w.push('No lean because '+g.join('; '));v='Neither'}}
@@ -262,8 +283,8 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','Type the sportsbook line (for example 38.5). It fills in automatically from the book you pick in the Lines from switch at the very top (DraftKings or FanDuel), which applies to both the Players and Bets tabs, when a PropLine key is set up in your repo. A dashed box is an automatic line, and anything you type replaces it. The line feeds the Lean and the over rates on the player page and the Picks in the Bets tab.'],
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--a','Pred (predicted PRA, your parlay leg)','One number per player: the PRA I expect him to reach or beat in his next game, built to be used as a parlay leg, so it is deliberately safe, not an average. It is a whole number, and 31 means he should get 31 or more (like Over 30.5). How it is built: projected minutes (50% season, 30% last 10, 20% last 5 average, cut 4% on the second night of a back-to-back) times production per minute (blended the same way), adjusted for the opponent (40% of how far their PRA allowed is from the league average) and for home or away (25% of his own split). That expected PRA is then lowered by a cushion (0.84 of 110% of his usual swing, which is about an 80% chance under my model) and capped by what he has really done: never above his season Floor 80 or the 30th-percentile game of his last 10. It shows a dash when a safety rule fails: fewer than 15 games, last 5 minutes more than 2 below his season average, DraftKings and FanDuel 2 or more points apart, scoring swings over 30% of his average, or a mark below 10. The player page shows the chance (the lower of the model and his season record, never the better one). Parlay rules I follow: chances multiply, so three legs at 85% are about 61% together, and real games are correlated, so take a haircut; do not use two legs from the same game or the same player; skip anyone with injury or lineup news (this page cannot see it); and compare 1 divided by the combined chance with the price the book offers, because a parlay only has value when the book pays more than that fair price. I do not have the book prices, so I cannot do that last step for you.'],
-['--t','Lean (my suggestion)','Shown on the player page, and it drives the Picks card in the Bets tab. It compares my expected PRA (the middle of the range, before the safety cushion) with the line and says Over, Under or no lean. Over needs ALL of these: the expectation, his season, last 10, last 5 and median PRA above the line by a clear margin; a combined chance of 62% or more; over the line in 55% or more of his games and at least half of his last 10; at least 15 games. Then safety checks cancel it if his scoring swings a lot (std dev over 30% of his average), if the line is far from his average (books may know about an injury), if his minutes are trending the wrong way, or if DraftKings and FanDuel differ by 2 or more points (a sign of news). Under is the reverse. In the Picks card, when the other book has a better line (lower for Over, higher for Under by at least 0.5) it is shown in green, so you can line-shop. I do not have prices (odds), so I cannot tell you if a bet has value; that is yours to check.'],
+['--a','Pred (predicted PRA, your parlay leg)','One number per player: the PRA I expect him to reach or beat in his next game, built to be used as a parlay leg, so it is deliberately safe, not an average. It is a whole number, and 31 means he should get 31 or more (like Over 30.5). How it is built: projected minutes (50% season, 30% last 10, 20% last 5 average, cut 4% on the second night of a back-to-back) times production per minute (blended the same way), adjusted for the matchup and for home or away (25% of his own split). The matchup is built from every player\'s game log in the data: how much players facing that opponent score above or below their own season norm (so a weak roster is not confused with a weak defense), his own games against that team (lightly weighted), the pace and scoring of both teams, and an opponent on the second night of a back-to-back (+1.5%). All of it is capped at 15% in total, and the opponent number is shrunk toward zero when the sample is small. That expected PRA is then lowered by a cushion (0.84 of 110% of his usual swing, which is about an 80% chance under my model) and capped by what he has really done: never above his season Floor 80 or the 30th-percentile game of his last 10. It shows a dash when a safety rule fails: fewer than 15 games, last 5 minutes more than 2 below his season average, DraftKings and FanDuel 2 or more points apart, scoring swings over 30% of his average, or a mark below 10. The player page shows the chance (the lower of the model and his season record, never the better one). Parlay rules I follow: chances multiply, so three legs at 85% are about 61% together, and real games are correlated, so take a haircut; do not use two legs from the same game or the same player; skip anyone with injury or lineup news (this page cannot see it); and compare 1 divided by the combined chance with the price the book offers, because a parlay only has value when the book pays more than that fair price. I do not have the book prices, so I cannot do that last step for you.'],
+['--t','Lean (my suggestion)','Shown on the player page, and it drives the Picks card in the Bets tab. It compares my expected PRA (the middle of the range, before the safety cushion, already adjusted for the opponent) with the line and says Over, Under or no lean. Every comparison is made on matchup-adjusted numbers: his season, last 10, last 5 and median PRA are multiplied by the matchup factor, and his record against the line is re-counted against the line divided by that factor. Over needs ALL of these: the expectation and those adjusted numbers above the line by a clear margin; a combined chance of 62% or more; over the line in 55% or more of his games and at least half of his last 10; at least 15 games. Then safety checks cancel it if the matchup is extreme the other way (more than 8% against an Over or for an Under), if his scoring swings a lot (std dev over 30% of his average), if the line is far from his average (books may know about an injury), if his minutes are trending the wrong way, or if DraftKings and FanDuel differ by 2 or more points (a sign of news). Under is the reverse. In the Picks card, when the other book has a better line (lower for Over, higher for Under by at least 0.5) it is shown in green, so you can line-shop. I do not have prices (odds), so I cannot tell you if a bet has value; that is yours to check.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
 ['--a','Search, Teams, Today, Top, Min GP','Search a player by name. The Teams list marks teams with a game today with a basketball. Today shows only players whose team plays today (Eastern date). Top is how many rows to show. Min GP (15 by default, remembered on your phone) hides players with fewer games, but only in the Bets tab. Click a column header to sort, click again to reverse. The Players tab lists every player averaging 10.0 PRA or more; there is no games-played minimum here.'],
@@ -282,7 +303,7 @@ function renderUpd(){const m=upMin();if(m==null)return;
 const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
-D=d;T=d.teams;LM=null;
+D=d;T=d.teams;LM=null;ENV=null;
 $('se').textContent='NBA regular season '+d.season;
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
