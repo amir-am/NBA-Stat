@@ -226,29 +226,26 @@ if(N&&p.gp>=15){const ha=N.home?p.home:p.away;if(ha!=null){const a=.25*(ha-p.avg
 return{v,parts:w,mx,out}}
 const pnext=p=>{const c=p._pn||(p._pn={});return c[BK]!==undefined?c[BK]:(c[BK]=p.next?predLeg(p,p.next,bookGap(p,gday(p.next))).v:null)};
 const bookGap=(p,d)=>{const b=p.lines_by_date&&p.lines_by_date[d];return b&&b.dk!=null&&b.fd!=null?Math.abs(b.dk-b.fd):0};
-function predLeg(p,nx,gap){
-const N=nx||p.next,P=predict(p,N),sd=Math.max(p.sd||0,3)*1.1,why=[],bk=N&&p.lines_by_date?p.lines_by_date[gday(N)]:null,ls=bk?[bk.dk,bk.fd].filter(y=>y!=null):[];
-if(bk&&bk[BK]!=null)ls.splice(0,ls.length,bk[BK]);
-let mu=P.v;if(!ls.length&&bk&&bk.line!=null)ls.push(bk.line);
-if(ls.length){const C=ls.reduce((s,y)=>s+y,0)/ls.length;mu=C+.5*(mu-C)}
-const k10=[...p.pra.slice(-10)].sort((a,b)=>a-b),v=Math.floor(Math.min(mu-.84*sd,fl(p.pra,80),k10[Math.floor(k10.length*.3)]));
-if(p.gp<lgp())why.push('fewer than '+lgp()+' games');
-if(P.out)why.push('no line at any book, so he is likely out');
-if(p.l5min<p.min-2)why.push('his last 5 minutes are more than 2 below his season average');
-if((gap||0)>=2)why.push('DraftKings and FanDuel are 2 or more points apart');
-if(sd/1.1/p.avg>LCV)why.push('his scoring swings too much');
-if(v<10)why.push('the safe mark is below 10');
-const pm=1-cdf((v-.5-mu)/sd),hs=p.pra.filter(x=>x>=v).length/p.pra.length,h10=k10.filter(x=>x>=v).length/k10.length;
-return{v:why.length?null:v,why,mu,pm,hs,h10,chance:Math.min(pm,hs)}}
+function predLeg(p,nx){
+const J=project(p,nx||p.next),no=t=>({v:null,why:[t]});
+if(J.why)return no(J.why);
+if(J.G.length<10)return no('fewer than 10 games');
+const b=p.lines_by_date&&p.lines_by_date[J.d];let ls=b?[b.dk,b.fd].filter(y=>y!=null):[],mu=J.proj;
+if(ls.length){const c=mean(ls);mu=c+.45*(mu-c)}
+const sd=J.sd*(J.msd>6?1.1:1),x=J.H.map(g=>g.pra/Math.max(g.m,1)*J.mins*J.mx).sort((a,b)=>a-b);
+const v=Math.floor(.65*(mu-.3-PZ*sd)+.35*fl(x,80));
+if(v<10)return no('the safe mark is below 10');
+const k=J.G.slice(-10),pm=1-cdf((v-.5-(mu-.3))/sd),hs=J.G.filter(g=>g.pra>=v).length/J.G.length,h10=k.filter(g=>g.pra>=v).length/k.length;
+return{v,why:[],mu,pm,hs,h10,chance:pm}}
+const PZ=.84;
 /* Lean model: independent of Pred */
 const mean=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
 const ew=(a,h,fn)=>{let s=0,w=0;a.forEach((x,i)=>{const k=Math.pow(.5,(a.length-1-i)/h);s+=k*fn(x);w+=k});return s/(w||1)};
 let OD=null;
 function oppDef(){if(OD)return OD;OD={};D.players.forEach(q=>{const G=glog(q),M=G.reduce((s,x)=>s+x.m,0);if(G.length<8||!M)return;
 ['p','r','a'].forEach(k=>{const rt=G.reduce((s,x)=>s+x[k],0)/M;G.forEach(x=>{const o=OD[x.o]||(OD[x.o]={p:[0,0],r:[0,0],a:[0,0]});o[k][0]+=x[k];o[k][1]+=rt*x.m})})});return OD}
-function lean(p,l,nx){
-if(l==null||isNaN(l))return null;
-const N=nx||p.next,G=glog(p),none=t=>({v:'Neither',s:0,w:[t]});
+function project(p,nx){
+const N=nx||p.next,G=glog(p),none=t=>({why:t});
 if(!N)return none('No upcoming game');
 if(G.length<8||!(G[0].m>=0))return none('Fewer than 8 games with minutes: sample too small');
 const d=gday(N),last=G[G.length-1].d;
@@ -274,17 +271,23 @@ if(side.length>=4){const r=side.reduce((s,x)=>s+x.pra,0)/side.reduce((s,x)=>s+x.
 const vs=H.filter(x=>x.o==N.opp);
 if(vs.length){const r=mean(vs.map(x=>x.pra))/mean(H.map(x=>x.pra))-1;mx*=1+cl(r*vs.length/(vs.length+10),.04)}
 const E=env();
+const busy=G.filter(x=>{const n=dd(x.d,d);return n>0&&n<=3}).length;if(busy>=2){mins*=.98;w.push('Third game in four days: minutes trimmed 2%')}
 if(dd(last,d)==1){mins*=.96;w.push('Back-to-back: minutes trimmed 4%')}
 if(E.last[N.opp]&&dd(E.last[N.opp],d)==1)mx*=1.01;
 if(E.st[p.team]!=null&&E.st[N.opp]!=null&&mins>=28){const z=Math.abs(E.st[p.team]-E.st[N.opp])/E.sdS;
 if(z>1.5){mins*=1-Math.min(.04,.02*(z-1.5));w.push('Lopsided matchup: blowout risk trims minutes')}}
 const proj=base*mins*mx,R=H.slice(-20),av=mean(R.map(x=>x.pra));
 const sd=Math.max(4,.7*Math.sqrt(mean(R.map(x=>(x.pra-av)**2)))+.3*Math.sqrt(2.2*Math.max(proj,1)));
+const msd=Math.sqrt(mean(R.map(x=>(x.m-mean(R.map(y=>y.m)))**2)));
+return{G,H,R,d,w,mins,mx,proj,sd,msd}}
+function lean(p,l,nx){
+if(l==null||isNaN(l))return null;
+const J=project(p,nx);if(J.why)return{v:'Neither',s:0,w:[J.why]};
+const{G,H,d,w,mins,mx,proj,sd,msd}=J;
 const b=p.lines_by_date&&p.lines_by_date[d],ls=b?[b.dk,b.fd].filter(y=>y!=null):[],cons=ls.length?mean(ls):l;
 const mu=cons+.45*(proj-cons),hit=ew(H,15,x=>x.pra/Math.max(x.m,1)*mins*mx>l?1:0);
 const po=.75*(1-cdf((l-(mu-.3))/sd))+.25*(.5+.45*(hit-.5)),side2=Math.max(po,1-po);
 let st=side2>=.6?2:side2>=.55?1:0;
-const msd=Math.sqrt(mean(R.map(x=>(x.m-mean(R.map(y=>y.m)))**2)));
 if(st==2&&(G.length<15||msd>6)){st=1;w.push('Held at moderate: small sample or unstable minutes')}
 const v=st?(po>.5?'Over':'Under'):'Neither';
 w.unshift('Projection '+f(proj)+' PRA in '+f(mins)+' minutes; book consensus '+f(cons)+'; chance of Over at '+l+': '+Math.round(po*100)+'%');
@@ -334,7 +337,7 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','The line from the book you pick in the Lines from switch (DraftKings or FanDuel). A dash means that book has no line for his next game.'],
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--a','Pred (predicted PRA, your parlay leg)','One number per player: the PRA I expect him to reach or beat in his next game, built to be used as a parlay leg, so it is deliberately safe, not an average. It is a whole number, and 31 means he should get 31 or more (like Over 30.5). It starts from the same model expectation as the Lean (minutes times production per minute, adjusted for who is out, the opponent, pace, rest, standings and home or away). Then it is pulled halfway toward the book line when a line exists, because the market already knows things I cannot see. Then it is lowered by a cushion (0.84 of 110% of his usual swing, about an 80% chance under my model) and capped by what he has really done: never above his season Floor 80 or the 30th-percentile game of his last 10. It shows a dash when a safety rule fails: fewer than 15 games, no line at any book (likely out), last 5 minutes more than 2 below his season average, DraftKings and FanDuel 2 or more points apart, scoring that swings over 30% of his average, or a mark below 10. The player page shows the chance (the lower of the model and his season record, never the better one). Parlay rules I follow: chances multiply, so three legs at 85% are about 61% together, and real games are correlated, so take a haircut; do not use two legs from the same game or the same player, and avoid teammates whose numbers depend on the same absent star; skip anyone with injury news I cannot see; and compare 1 divided by the combined chance with the price the book offers, because a parlay only has value when the book pays more than that fair price. I do not have the book prices, so I cannot do that last step for you.'],
+['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 80%) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. A dash means fewer than 10 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
 ['--t','Lean (my suggestion)','In the Lean column after Pred on the Bets tab. ●● is strong (60%+ estimated chance), ●○ is moderate (55% to 60%), blank means no suggestion. It uses the line of the book you pick, recent minutes, points, rebounds and assists per minute, the opponent, games without missing teammates, home or away, head to head, rest, blowout risk, consistency and both books. It has no odds or injury report, and these percentages are untested estimates.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
