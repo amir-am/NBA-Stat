@@ -81,7 +81,7 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .lr>i,.ld>i{font-style:normal;color:var(--mu);font-size:12px;text-align:center}.lr>span{display:flex;align-items:center;gap:6px;min-width:0}.lr>span>span{min-width:0}
 .lr em,.ld em{display:block;font-style:normal;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lr small{display:block;color:var(--mu);font-size:10px;white-space:nowrap}
 .lr b{text-align:center;font-weight:600}.lh{color:var(--mu)}.lh b{font-size:11px}.lr.po{border-bottom:2px solid var(--ac)}.lr.pi{border-bottom:2px dashed var(--mu)}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips .chip.on{background:var(--fg);color:var(--card)}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.chips.two{grid-template-columns:repeat(2,minmax(0,1fr))}.chips .chip{width:100%;height:44px;margin:0;padding:0 4px;text-align:center;white-space:nowrap}.chips .chip.on{background:var(--fg);color:var(--card)}
 .ld{display:grid;grid-template-columns:20px 28px minmax(0,1fr) 52px;gap:8px;align-items:center;height:50px;padding:0 12px;border-bottom:1px solid var(--bd);cursor:pointer}.ld .lg,.ld .av{width:28px;height:28px}
 .ld u{display:block;height:5px;border-radius:9px;background:var(--ac);margin-top:4px;text-decoration:none}.ld u.hard{background:var(--dn)}.ld u.easy{background:var(--up)}
 .ld b{text-align:right;font-size:17px}.ld.top>i{color:var(--fg);font-weight:700;font-size:15px}.lgn{font-size:12px}
@@ -90,7 +90,6 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .rk2{border-radius:6px;padding:3px 0;font-weight:700}.lr>i.z1{background:var(--up);color:var(--card)}.lr>i.z2{background:#e69a17;color:#fff}.ce{color:#3b7ded}.cw{color:#e0526a}
 .lr .sk.w{color:var(--up)}.lr .sk.l{color:var(--dn)}.lr.po{border-bottom-color:var(--up)}.lr.pi{border-bottom-color:#e69a17}
 .qw{padding:12px 12px 6px}.qw #q{margin:0;width:100%;box-sizing:border-box}
-.chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.chips:has(>:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}.chips .chip{width:100%;height:44px;margin:0;padding:0 4px;text-align:center;justify-content:center;white-space:nowrap}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
@@ -294,7 +293,7 @@ if(!ST){if(!STE)loadST();h=`<div class="gc"><div class="pr"><span class="mu">${S
 else{const pc=r=>r.w/(r.w+r.l||1),row=(r,i,z)=>`<div class="lr ${z}"><i class="rk2 ${(r.seed??i)<6?'z1':(r.seed??i)<10?'z2':''}">${i+1}</i><span>${logo(r.t)}<span><em>${r.n}</em><small>${r.conf?`<b class="${r.conf=='East'?'ce':'cw'}">${r.conf}</b> `:''}H ${r.home} · A ${r.road}</small></span></span><b>${r.w}-${r.l}</b><b>${r.pct}</b><b>${r.gb}</b><b class="sk ${String(r.strk)[0]=='W'?'w':'l'}">${r.strk}</b></div>`,
 tbl=(title,cls,rows,zones)=>`<div class="gc"><div class="gh ${cls}"><span>${title}</span></div><div class="lr lh"><i>#</i><span>Team</span><b>W-L</b><b>PCT</b><b>GB</b><b>STRK</b></div>${rows.map((r,i)=>row(r,i,zones&&i==5?'po':zones&&i==9?'pi':'')).join('')}</div>`;
 const all=ST.flatMap(c=>c.rows.map((r,seed)=>({...r,seed,conf:/east/i.test(c.name)?'East':'West'}))).sort((x,y)=>pc(y)-pc(x)),t=all[0];
-h=`<div class="chips"><button class="chip${ALL?'':' on'}" onclick="ALL=false;league()">By conference</button><button class="chip${ALL?' on':''}" onclick="ALL=true;league()">Combined</button></div>`+(ALL?tbl('All teams','',all.map(r=>({...r,gb:((t.w-r.w+r.l-t.l)/2)||'-'})),false)+'<p class="mu lgn">Number: overall rank. Color: place in its own conference (green = playoffs, amber = play-in).</p>':ST.map(c=>tbl(c.name,/east/i.test(c.name)?'he':'hw',c.rows,true)).join('')+'<p class="mu lgn">Green: playoff places. Amber: play-in. Source: ESPN.</p>')}
+h=`<div class="chips two"><button class="chip${ALL?'':' on'}" onclick="ALL=false;league()">By conference</button><button class="chip${ALL?' on':''}" onclick="ALL=true;league()">Combined</button></div>`+(ALL?tbl('All teams','',all.map(r=>({...r,gb:((t.w-r.w+r.l-t.l)/2)||'-'})),false)+'<p class="mu lgn">Number: overall rank. Color: place in its own conference (green = playoffs, amber = play-in).</p>':ST.map(c=>tbl(c.name,/east/i.test(c.name)?'he':'hw',c.rows,true)).join('')+'<p class="mu lgn">Green: playoff places. Amber: play-in. Source: ESPN.</p>')}
 }else if(LC!='def'){
 const need=Math.ceil(.6*Math.max(...D.players.map(p=>p.gp))),[name,get]=CATS[LC];
 const top=D.players.filter(p=>p.gp>=need&&get(p)!=null).sort((a,b)=>get(b)-get(a)).slice(0,10),mx=get(top[0])||1;VIS=top.map(p=>p.id);
@@ -363,7 +362,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season;
+$('se').textContent='NBA regular season '+d.season+' · v2';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
