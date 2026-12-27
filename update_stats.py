@@ -559,6 +559,34 @@ def fetch_all(key, now=None):
     return recs, notes
 
 
+STAT_MARKETS = {"pts": "player_points", "reb": "player_rebounds", "ast": "player_assists"}
+
+
+def add_stat_lines(players, now):
+    """Points, rebounds and assists lines, saved as p["mk"][stat][date] = {"dk", "fd"}."""
+    global MARKET
+    key = os.environ.get("PROPLINE_API_KEY", "").strip()
+    if not key:
+        return
+    pra = MARKET
+    for stat, market in STAT_MARKETS.items():
+        try:
+            MARKET = market
+            recs, notes = fetch_all(key, now)
+            best = primary_lines(recs)
+            for p in players:
+                v = best.get(norm_name(p["name"]))
+                if v:
+                    p.setdefault("mk", {})[stat] = {
+                        d: {s: x["per_book"][b]["line"] for s, b in (("dk", "draftkings"), ("fd", "fanduel")) if b in x["per_book"]}
+                        for d, x in v["by_date"].items()}
+            print(f"{stat} lines: {len(best)}; {'; '.join(notes)}")
+        except Exception as e:
+            print(f"{stat} lines failed: {str(e)[:150]}", file=sys.stderr)
+        finally:
+            MARKET = pra
+
+
 def get_lines(now):
     """Returns ({normalized name: line or {"line","book","books"}}, source label, [problems])."""
     status = []
@@ -713,6 +741,7 @@ def main():
                     p["line"] = v
                 n += 1
         out["lines_source"], out["lines_count"] = src, n
+        add_stat_lines(out["players"], now)
         print(f"lines matched: {n} of {len(lines)} ({src})")
         if n == 0:
             status.append("lines found but no player names matched, e.g. " + ", ".join(list(lines)[:3]))
