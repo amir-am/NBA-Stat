@@ -160,21 +160,29 @@ function lineFor(p,g){const b=p.lines_by_date&&p.lines_by_date[g.date];if(!b)ret
 let v=b[BK];if(v===undefined&&b.dk===undefined&&b.fd===undefined&&b.line!=null&&b.book==BN[BK])v=b.line;
 return v!=null?{l:v,src:BN[BK]}:null}
 let SL={};
-function bets(){
+let K='pra',FULL=null,VC={},VS=null;
+const CFG={pra:{min:10,cv:.3,fl:4,k:2.2,sk:.3,z:1.5},pts:{min:6,cv:.4,fl:3,k:2.5,sk:.3,z:1.5},reb:{min:3,cv:.45,fl:1.5,k:1.3,sk:.1,z:1.3},ast:{min:2,cv:.5,fl:1.2,k:1.2,sk:.1,z:1}};
+function statPlayers(k){if(VS!==D.players){VS=D.players;VC={}}const c={pts:'p',reb:'r',ast:'a'}[k];
+return VC[k]||(VC[k]=D.players.map(q=>{const G=glog(q).map(x=>({...x,p:k=='pts'?x.p:0,r:k=='reb'?x.r:0,a:k=='ast'?x.a:0,pra:x[c]})),v=G.map(x=>x.pra),has=v.length>0;
+return{...q,_g:G,pra:v,avg:has?v.reduce((a,b)=>a+b,0)/v.length:0,f90:has?fl(v,90):0,f85:has?fl(v,85):0,pf90:q.f90,pl:q.lines_by_date,lines_by_date:(q.mk&&q.mk[k])||{},line:null,_pn:undefined}}))}
+function setStat(k){K=k;bets()}
+function bets(){if(K=='pra')return betsPage();env();const all=D.players,view=statPlayers(K);FULL=all;D.players=view;OD=null;try{betsPage()}finally{D.players=all;FULL=null;OD=null}}
+function betsPage(){
 const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw,d3],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
 G0=games().filter(g=>days.includes(g.date)),G=G0.filter(g=>!started(g));
 if(!days.includes(BD))BD=G.some(g=>g.date==TODAY)?TODAY:tmw;
 const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
 const hasLine=(p,g)=>{const b=p.lines_by_date&&p.lines_by_date[g.date];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
-const rows=(t,g)=>{const a=D.players.filter(p=>p.team==t&&p.gp>=MG()&&p.f90>=10).sort((x,y)=>r5(y.f90)-r5(x.f90)||r5(f85(y))-r5(f85(x))||y.avg-x.avg);
-return a.length?a.map(p=>{BV.push(p.id);return`<div class="pr clk" onclick="detB(${p.id})" title="Click for details"><div><div class="n"><span>${sn(p.name)}</span>${hasLine(p,g)?'<span class="dot" title="Has a line at a bookmaker, so he is expected to play"></span>':(pstat(p,g.date)=='out'?'<span class="dot red" title="Likely out: no line at any book while his team is priced"></span>':'')}</div><div class="mu">${p.gp} GP · ${f(p.avg)}</div></div><div class="fr">${[p.f90,f85(p)].map(x=>`<div class="fb">${fv(x)}</div>`).join('')}${(()=>{const nx={opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date},pl=predLeg(p,nx);return`<div class="fb">${pl.v??''}</div>`})()}<div class="fb" style="font-size:13px;line-height:1.2">${leanCell(p,g,t)}</div></div></div>`}).join(''):'<div class="pr"><span class="mu">No players with 10+ games and a Floor 90 of 10 or more</span></div>'};
+const sr=x=>K=='pra'?r5(x):x,sf=p=>K=='pra'?f85(p):p.f85;
+const rows=(t,g)=>{const a=D.players.filter(p=>p.team==t&&p.gp>=MG()&&(p.pf90??p.f90)>=10&&(hasAny(p,g.date)||hasLine(p,g))).sort((x,y)=>sr(y.f90)-sr(x.f90)||sr(sf(y))-sr(sf(x))||y.avg-x.avg);
+return a.length?a.map(p=>{BV.push(p.id);return`<div class="pr clk" onclick="detB(${p.id})" title="Click for details"><div><div class="n"><span>${sn(p.name)}</span></div><div class="mu">${p.gp} GP · ${f(p.avg)}</div></div><div class="fr">${[p.f90,sf(p)].map(x=>`<div class="fb">${K=='pra'?fv(x):x}</div>`).join('')}${(()=>{const nx={opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date},pl=predLeg(p,nx);return`<div class="fb">${pl.v??''}</div>`})()}<div class="fb" style="font-size:13px;line-height:1.2">${leanCell(p,g,t)}</div></div></div>`}).join(''):'<div class="pr"><span class="mu">No lines posted yet for this team</span></div>'};
 BV=[];
 const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).length;
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
-const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg" style="text-align:right">${day.length} game${day.length==1?'':'s'}<br>${have}/${elig} with line</div></div>
-<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}</div>`;
+const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg" style="text-align:right">${day.length} game${day.length==1?'':'s'}<br>${have} with a ${BN[BK]} line</div></div>
+<div class="cl2">Stat</div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
 $('v2').innerHTML=head+day.map(g=>`<div class="gc"><div class="gh">${logo(g.away)}<span>${g.away} @ ${g.home}</span>${logo(g.home)}<span class="tp">${g.utc&&gtime(g)?gtime(g)+' ET':''}</span></div>
@@ -200,10 +208,10 @@ Object.entries(nets).forEach(([t,a])=>{if(a.length<8)return;a.sort((x,y)=>x.d<y.
 const sv=Object.values(st),sm=sv.length?mean(sv):0,sdS=Math.max(1,sv.length?Math.sqrt(mean(sv.map(x=>(x-sm)**2))):1);
 return ENV={opp,tm,last,st,sdS,lg:cnt?tot/cnt:1}}
 const cl=(x,m)=>Math.max(-m,Math.min(m,x));
-const hasAny=(q,d)=>{const b=q.lines_by_date&&q.lines_by_date[d];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
+const hasAny=(q,d)=>{const L=q.pl||q.lines_by_date,b=L&&L[d];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
 const isKey=q=>q.gp>=10&&q.min>=22&&q.avg>=14;
 function absent(team,d){const k=team+'|'+d;if(AB[k])return AB[k];
-const pl=D.players.filter(q=>q.team==team),priced=pl.filter(q=>hasAny(q,d)).length>=3,out=[];let outP=0,presP=0;
+const pl=(FULL||D.players).filter(q=>q.team==team),priced=pl.filter(q=>hasAny(q,d)).length>=3,out=[];let outP=0,presP=0;
 if(priced)pl.forEach(q=>{if(q.min<15||q.gp<10)return;if(hasAny(q,d))presP+=q.avg;else if(isKey(q)){out.push(q);outP+=q.avg}});
 return AB[k]={priced,out,ratio:presP>0?outP/presP:0}}
 const pstat=(p,d)=>hasAny(p,d)?'line':(absent(p.team,d).priced&&isKey(p)?'out':'unknown');
@@ -215,12 +223,11 @@ if(J.G.length<10)return no('fewer than 10 games');
 const b=p.lines_by_date&&p.lines_by_date[J.d];let ls=b?[b.dk,b.fd].filter(y=>y!=null):[],mu=J.proj;
 if(ls.length){const c=mean(ls);mu=c+.45*(mu-c)}
 const sd=J.sd*(J.msd>6?1.1:1),x=J.H.map(g=>g.pra/Math.max(g.m,1)*J.mins*J.mx).sort((a,b)=>a-b);
-const v=Math.floor(.65*(mu-.3-PZ*sd)+.35*fl(x,80));
-if(v<10)return no('the safe mark is below 10');
-if(J.G.length<15||J.msd>6||J.sd>.3*mu||J.G.slice(-10).filter(g=>g.pra>=v).length<8)return no('not strong enough for a parlay');
-const k=J.G.slice(-10),pm=1-cdf((v-.5-(mu-.3))/sd),hs=J.G.filter(g=>g.pra>=v).length/J.G.length,h10=k.filter(g=>g.pra>=v).length/k.length;
+const sk=CFG[K].sk,v=Math.floor(.65*(mu-sk-CFG[K].z*sd)+.35*fl(x,80));
+if(v<CFG[K].min)return no('the safe mark is too low');
+if(J.G.length<15||J.msd>6||J.sd>CFG[K].cv*mu||J.G.slice(-10).filter(g=>g.pra>=v).length<8)return no('not strong enough for a parlay');
+const k=J.G.slice(-10),pm=1-cdf((v-.5-(mu-sk))/sd),hs=J.G.filter(g=>g.pra>=v).length/J.G.length,h10=k.filter(g=>g.pra>=v).length/k.length;
 return{v,why:[],mu,pm,hs,h10,chance:pm}}
-const PZ=1.5;
 /* Lean model: independent of Pred */
 const mean=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
 const ew=(a,h,fn)=>{let s=0,w=0;a.forEach((x,i)=>{const k=Math.pow(.5,(a.length-1-i)/h);s+=k*fn(x);w+=k});return s/(w||1)};
@@ -260,7 +267,7 @@ if(E.last[N.opp]&&dd(E.last[N.opp],d)==1)mx*=1.01;
 if(E.st[p.team]!=null&&E.st[N.opp]!=null&&mins>=28){const z=Math.abs(E.st[p.team]-E.st[N.opp])/E.sdS;
 if(z>1.5){mins*=1-Math.min(.04,.02*(z-1.5));w.push('Lopsided matchup: blowout risk trims minutes')}}
 const proj=base*mins*mx,R=H.slice(-20),av=mean(R.map(x=>x.pra));
-const sd=Math.max(4,.7*Math.sqrt(mean(R.map(x=>(x.pra-av)**2)))+.3*Math.sqrt(2.2*Math.max(proj,1)));
+const sd=Math.max(CFG[K].fl,.7*Math.sqrt(mean(R.map(x=>(x.pra-av)**2)))+.3*Math.sqrt(CFG[K].k*Math.max(proj,1)));
 const msd=Math.sqrt(mean(R.map(x=>(x.m-mean(R.map(y=>y.m)))**2)));
 return{G,H,R,d,w,mins,mx,proj,sd,msd}}
 function lean(p,l,nx){
@@ -269,7 +276,7 @@ const J=project(p,nx);if(J.why)return{v:'Neither',s:0,w:[J.why]};
 const{G,H,d,w,mins,mx,proj,sd,msd}=J;
 const b=p.lines_by_date&&p.lines_by_date[d],ls=b?[b.dk,b.fd].filter(y=>y!=null):[],cons=ls.length?mean(ls):l;
 const mu=cons+.45*(proj-cons),hit=ew(H,15,x=>x.pra/Math.max(x.m,1)*mins*mx>l?1:0);
-const po=.75*(1-cdf((l-(mu-.3))/sd))+.25*(.5+.45*(hit-.5)),side2=Math.max(po,1-po);
+const po=.75*(1-cdf((l-(mu-CFG[K].sk))/sd))+.25*(.5+.45*(hit-.5)),side2=Math.max(po,1-po);
 let st=side2>=.6?2:side2>=.55?1:0;
 if(st==2&&(G.length<15||msd>6)){st=1;w.push('Held at moderate: small sample or unstable minutes')}
 const v=st?(po>.5?'Over':'Under'):'Neither';
@@ -340,7 +347,7 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','The line from the book you pick in the Lines from switch (DraftKings or FanDuel). A dash means that book has no line for his next game.'],
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
+['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
 ['--t','Lean (my suggestion)','In the Lean column after Pred on the Bets tab. Only strong suggestions (60%+ estimated chance) are shown; blank means none. It uses the line of the book you pick, recent minutes, points, rebounds and assists per minute, the opponent, games without missing teammates, home or away, head to head, rest, blowout risk, consistency and both books. It has no odds or injury report, and these percentages are untested estimates.'],
 ['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (at least 60% of the most games played) and, under Leaders > Defense, every team ranked by PRA allowed.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
