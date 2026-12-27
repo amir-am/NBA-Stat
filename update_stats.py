@@ -587,6 +587,24 @@ def add_stat_lines(players, now):
             MARKET = pra
 
 
+def add_injuries(players):
+    """Marks p["inj"] with the status from ESPN's unofficial injury feed."""
+    try:
+        import requests
+        j = requests.get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries", timeout=30).json()
+        found = {norm_name(i["athlete"]["displayName"]): i.get("status", "")
+                 for t in j["injuries"] for i in t.get("injuries", [])}
+        n = 0
+        for p in players:
+            s = found.get(norm_name(p["name"]))
+            if s:
+                p["inj"] = s
+                n += 1
+        print(f"injuries matched: {n} of {len(found)}")
+    except Exception as e:
+        print(f"injuries failed: {str(e)[:150]}", file=sys.stderr)
+
+
 def get_lines(now):
     """Returns ({normalized name: line or {"line","book","books"}}, source label, [problems])."""
     status = []
@@ -682,6 +700,68 @@ def build(rows, sched, season, now):
             "through": max((x["date"] for x in R), default=None), "schedule": sch}
 
 
+# Saves each shown Lean and Pred before tip-off, then grades it from the game logs (results.json).
+# Runs the page's own formulas with Node, so there is only one copy of them.
+RECORD_JS = r'''
+const fs = require('fs'), vm = require('vm');
+const html = fs.readFileSync('index.html', 'utf8');
+const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
+const el = () => new Proxy({ style: {}, classList: { toggle() {}, add() {}, remove() {} }, value: '', innerHTML: '' }, { get: (t, k) => k in t ? t[k] : () => {} });
+const E = {};
+const c = { console, Option: function () {}, localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+  document: { getElementById: i => E[i] || (E[i] = el()), addEventListener() {}, querySelector: el, querySelectorAll: () => [], documentElement: el(), body: el() },
+  window: { addEventListener() {} }, addEventListener() {}, setInterval() {}, setTimeout() {}, fetch: () => new Promise(() => {}),
+  location: { hostname: 'x', pathname: '/' }, navigator: {}, matchMedia: () => ({ matches: false, addEventListener() {} }) };
+vm.createContext(c);
+vm.runInContext(js, c);
+c.data = JSON.parse(fs.readFileSync('data.json'));
+c.R = fs.existsSync('results.json') ? JSON.parse(fs.readFileSync('results.json')) : {};
+vm.runInContext(`
+apply(data, true);
+const now = Date.now(), all = D.players;
+const soon = games().filter(g => { const t = Date.parse(g.utc); return t > now && t - now < 36 * 36e5 });
+for (const k of ['pra', 'pts', 'reb', 'ast']) {
+  K = 'pra'; D.players = all; env(); const view = k == 'pra' ? all : statPlayers(k);
+  K = k; FULL = k == 'pra' ? null : all; D.players = view; OD = null;
+  for (const g of soon) for (const p of view) {
+    if (p.team != g.home && p.team != g.away) continue;
+    const nx = { opp: p.team == g.home ? g.away : g.home, home: p.team == g.home, utc: g.utc, date: g.date };
+    const shown = p.gp >= 10 && (p.pf90 ?? p.f90) >= 10, base = { id: p.id, name: p.name, stat: k, date: g.date, res: null };
+    for (const book of ['dk', 'fd']) {
+      BK = book; const key = [g.date, p.id, k, book].join('|'), lf = lineFor(p, g), r = shown && lf ? lean(p, lf.l, nx) : null;
+      if (r && r.s == 2) R[key] = { ...base, type: 'lean', book, side: r.v, line: lf.l }; else delete R[key];
+    }
+    const key = [g.date, p.id, k, 'pred'].join('|'), line = shown && (hasAny(p, g.date) || p.lines_by_date?.[g.date]), v = line ? predLeg(p, nx).v : null;
+    if (v != null) R[key] = { ...base, type: 'pred', line: v }; else delete R[key];
+  }
+  D.players = all; FULL = null; OD = null;
+}
+const byId = new Map(all.map(p => [p.id, p]));
+for (const x of Object.values(R)) {
+  if (x.res) continue;
+  const p = byId.get(x.id); if (!p) continue;
+  const log = glog(p).find(y => y.d == x.date);
+  if (!log) { if (all.some(q => q.team == p.team && glog(q).some(y => y.d == x.date))) x.res = 'dnp'; continue; }
+  const a = log[{ pra: 'pra', pts: 'p', reb: 'r', ast: 'a' }[x.stat]];
+  x.actual = a;
+  x.res = x.type == 'pred' ? (a >= x.line ? 'win' : 'loss') : a == x.line ? 'push' : (a > x.line) == (x.side == 'Over') ? 'win' : 'loss';
+}
+`, c);
+fs.writeFileSync('results.json', JSON.stringify(c.R));
+const v = Object.values(c.R);
+console.log(`tracked ${v.length}, graded ${v.filter(x => x.res).length}`);
+'''
+
+
+def record_results():
+    try:
+        import subprocess
+        r = subprocess.run(["node", "-"], input=RECORD_JS, text=True, capture_output=True, timeout=300)
+        print(r.stdout.strip() if r.returncode == 0 else "tracking failed: " + r.stderr.strip()[-300:])
+    except Exception as e:
+        print(f"tracking failed: {str(e)[:150]}", file=sys.stderr)
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     season = season_str(now)
@@ -718,6 +798,7 @@ def main():
     out = build(rows, sched, season, now)
     out["recent_games_added"] = recent_added
     keep_old_schedule(out, set(NEXT_FAILED))
+    add_injuries(out["players"])
     try:
         lines, src, status = get_lines(now)
     except Exception as e:
@@ -752,6 +833,7 @@ def main():
         json.dump(out, f, separators=(",", ":"))
     os.replace("data.json.tmp", "data.json")
     print("OK", len(out["players"]), "players")
+    record_results()
 
 
 if __name__ == "__main__":
