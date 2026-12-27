@@ -90,6 +90,9 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .rk2{border-radius:6px;padding:3px 0;font-weight:700}.lr>i.z1{background:var(--up);color:var(--card)}.lr>i.z2{background:#e69a17;color:#fff}.ce{color:#3b7ded}.cw{color:#e0526a}
 .lr .sk.w{color:var(--up)}.lr .sk.l{color:var(--dn)}.lr.po{border-bottom-color:var(--up)}.lr.pi{border-bottom-color:#e69a17}
 .qw{padding:12px 12px 6px}.qw #q{margin:0;width:100%;box-sizing:border-box}
+.stk{position:sticky;top:0;z-index:5;background:var(--bg,Canvas);padding:calc(6px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--bd)}
+.stl{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:5px}.stl b{font-size:15px}.stl span{color:var(--mu)}.stk .seg{display:flex;margin:0}.stk .seg button{flex:1;height:34px}
+#v2 .gc{overflow:clip}#v2 .th2{position:sticky;top:calc(81px + env(safe-area-inset-top,0px));z-index:4}.th2 small{color:var(--mu);font-weight:500}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
@@ -98,7 +101,7 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 <div id="v1">
 <div class="qw"><input id="q" placeholder="Search a player"></div>
 <div class="bar">
-<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="50"></label><label id="mgl" style="display:none" title="Applies to the Bets tab only">Min GP <input id="mg" type="number" inputmode="numeric" value="10"></label></div>
+<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="50"></label><label title="Players with fewer games are hidden on the Bets tab">Min GP <input id="mg" type="number" inputmode="numeric" value="10"></label></div>
 <div id="lb" class="lbn" style="display:none"></div>
 <div class="panel"><div id="w"><table><thead id="th"></thead><tbody id="b"></tbody></table></div><div id="em" class="mu" style="padding:14px 16px"></div></div>
 </div>
@@ -150,7 +153,7 @@ function detB(id){if(BV.length)VIS=BV;det(id)}
 function setMG(v){const n=Math.round(+v);BMG=n>0?n:10;try{localStorage.setItem('bmg',BMG)}catch(e){}if($('v2').style.display!='none')bets()}
 function setBook(k){BK=k;SL={};try{localStorage.setItem('bk',k)}catch(e){}renderBook();if(D){draw();if($('v2').style.display!='none')bets()}}
 const r5=x=>Math.floor(x/5)*5;
-function tab(n){$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);document.querySelector('.bkbar').style.display=n==3?'none':'';if(n==3)league();$('mgl').style.display=n==2?'':'none';$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
+function tab(n){$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);document.querySelector('.bkbar').style.display=n==3?'none':'';if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
 function setDay(d){BD=d;bets()}
 function games(){const m={};
 (D.schedule||[]).forEach(g=>{const d=g.utc?gday(g):g.date;m[d+g.home+g.away]={date:d,utc:g.utc,home:g.home,away:g.away}});
@@ -182,11 +185,12 @@ let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
 const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg" style="text-align:right">${day.length} game${day.length==1?'':'s'}<br>${have} with a ${BN[BK]} line</div></div>
-<div class="cl2">Stat</div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}</div>`;
+<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}</div>
+<div class="stk"><div class="stl"><b>${{pra:'PRA',pts:'Points',reb:'Rebounds',ast:'Assists'}[K]}</b><span>${lab(BD)} · ${BN[BK]}</span></div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
 $('v2').innerHTML=head+day.map(g=>`<div class="gc"><div class="gh">${logo(g.away)}<span>${g.away} @ ${g.home}</span>${logo(g.home)}<span class="tp">${g.utc&&gtime(g)?gtime(g)+' ET':''}</span></div>
-<div class="th2">${logo(g.away)} ${g.away}<span class="cl"><b>F90</b><b>F85</b><b>Pred</b><b>Lean</b></span></div>${rows(g.away,g)}<div class="th2">${logo(g.home)} ${g.home}<span class="cl"><b>F90</b><b>F85</b><b>Pred</b><b>Lean</b></span></div>${rows(g.home,g)}</div>`).join('')}
+<div class="th2">${logo(g.away)} ${g.away} <small>@ ${g.home}</small><span class="cl"><b>F90</b><b>F85</b><b>Pred</b><b>Lean</b></span></div>${rows(g.away,g)}<div class="th2">${logo(g.home)} ${g.home} <small>vs ${g.away}</small><span class="cl"><b>F90</b><b>F85</b><b>Pred</b><b>Lean</b></span></div>${rows(g.home,g)}</div>`).join('')}
 function today(){TD=!TD;$('td').classList.toggle('on',TD);draw()}
 function srt(i){S=S.k==i?{k:i,d:-S.d}:{k:i,d:(i==0||i==9||i==10)?1:-1};draw()}
 const dd=(a,b)=>Math.round((Date.parse(b+'T12:00Z')-Date.parse(a+'T12:00Z'))/864e5);
