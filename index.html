@@ -170,6 +170,9 @@ return VC[k]||(VC[k]=D.players.map(q=>{const G=glog(q).map(x=>({...x,p:k=='pts'?
 return{...q,_g:G,pra:v,avg:has?v.reduce((a,b)=>a+b,0)/v.length:0,f90:has?fl(v,90):0,f85:has?fl(v,85):0,pf90:q.f90,pl:q.lines_by_date,lines_by_date:(q.mk&&q.mk[k])||{},line:null,_pn:undefined}}))}
 function setStat(k){K=k;bets()}
 function bets(){if(K=='pra')return betsPage();env();const all=D.players,view=statPlayers(K);FULL=all;D.players=view;OD=null;try{betsPage()}finally{D.players=all;FULL=null;OD=null}}
+let TR=null;
+fetch('results.json?t='+Date.now()).then(r=>r&&r.ok?r.json():null).then(j=>{TR=j}).catch(()=>{});
+function record(){const a=Object.values(TR||{}).filter(x=>x.stat==K),t=(n,y)=>{const r=a.filter(x=>x.type==y&&(x.res=='win'||x.res=='loss'));return r.length?n+' '+r.filter(x=>x.res=='win').length+'/'+r.length:n+' no results yet'};return'Tracked: '+t('Lean','lean')+' · '+t('Pred','pred')}
 function betsPage(){
 const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw,d3],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
 G0=games().filter(g=>days.includes(g.date)),G=G0.filter(g=>!started(g));
@@ -185,7 +188,7 @@ let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
 const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg" style="text-align:right">${day.length} game${day.length==1?'':'s'}<br>${have} with a ${BN[BK]} line</div></div>
-<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}</div>
+<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}<div class="mu" style="margin-top:8px">${record()}</div></div>
 <div class="stk"><div class="stl"><b>${{pra:'PRA',pts:'Points',reb:'Rebounds',ast:'Assists'}[K]}</b><span>${lab(BD)} · ${BN[BK]}</span></div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
@@ -213,10 +216,12 @@ const sv=Object.values(st),sm=sv.length?mean(sv):0,sdS=Math.max(1,sv.length?Math
 return ENV={opp,tm,last,st,sdS,lg:cnt?tot/cnt:1}}
 const cl=(x,m)=>Math.max(-m,Math.min(m,x));
 const hasAny=(q,d)=>{const L=q.pl||q.lines_by_date,b=L&&L[d];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
+const hurt=(q,d)=>q.inj=='Out'&&Math.abs(dd(TODAY,d))<=1;
 const isKey=q=>q.gp>=10&&q.min>=22&&q.avg>=14;
 function absent(team,d){const k=team+'|'+d;if(AB[k])return AB[k];
 const pl=(FULL||D.players).filter(q=>q.team==team),priced=pl.filter(q=>hasAny(q,d)).length>=3,out=[];let outP=0,presP=0;
 if(priced)pl.forEach(q=>{if(q.min<15||q.gp<10)return;if(hasAny(q,d))presP+=q.avg;else if(isKey(q)){out.push(q);outP+=q.avg}});
+pl.forEach(q=>{if(q.min>=15&&q.gp>=10&&hurt(q,d)&&!out.includes(q))out.push(q)});
 return AB[k]={priced,out,ratio:presP>0?outP/presP:0}}
 const pstat=(p,d)=>hasAny(p,d)?'line':(absent(p.team,d).priced&&isKey(p)?'out':'unknown');
 const pnext=p=>{const c=p._pn||(p._pn={});return c[BK]!==undefined?c[BK]:(c[BK]=p.next?predLeg(p,p.next).v:null)};
@@ -243,6 +248,7 @@ const N=nx||p.next,G=glog(p),none=t=>({why:t});
 if(!N)return none('No upcoming game');
 if(G.length<8||!(G[0].m>=0))return none('Fewer than 8 games with minutes: sample too small');
 const d=gday(N),last=G[G.length-1].d;
+if(hurt(p,d))return none('Listed as out in the injury report');
 if(pstat(p,d)=='out')return none('No line at any book while his team is priced: he may be out');
 if(dd(last,d)>12)return none('No game for over 12 days: his role on return is unknown');
 const med=[...G].map(x=>x.m).sort((a,b)=>a-b)[G.length>>1],H=G.filter(x=>x.m>=.5*med),w=[];
@@ -259,7 +265,7 @@ ab.out.filter(q=>q.id!=p.id).forEach(q=>{const played=new Set(glog(q).map(x=>x.d
 if(wo.length<2)return;const k=wo.length/(wo.length+5);
 mins*=1+cl(k*(mean(wo.map(x=>x.m))/(M/H.length)-1),.1);
 const r=wo.reduce((s,x)=>s+x.pra,0)/wo.reduce((s,x)=>s+x.m,0)/(H.reduce((s,x)=>s+x.pra,0)/M)-1;mx*=1+cl(k*r,.12);
-w.push('Without '+sn(q.name)+' (likely out) he has '+wo.length+' games: usage and minutes adjusted')});
+w.push('Without '+sn(q.name)+' (out) he has '+wo.length+' games: usage and minutes adjusted')});
 const side=H.filter(x=>x.h==!!N.home);
 if(side.length>=4){const r=side.reduce((s,x)=>s+x.pra,0)/side.reduce((s,x)=>s+x.m,0)/(H.reduce((s,x)=>s+x.pra,0)/M)-1;mx*=1+cl(r*side.length/(side.length+20),.04)}
 const vs=H.filter(x=>x.o==N.opp);
