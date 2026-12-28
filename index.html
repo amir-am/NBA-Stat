@@ -94,6 +94,10 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .stl{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:5px}.stl b{font-size:15px}.stl span{color:var(--mu)}.stk .seg{display:flex;margin:0}.stk .seg button{flex:1;height:34px}
 #v2 .gc{overflow:clip}#v2 .th2{position:sticky;top:calc(81px + env(safe-area-inset-top,0px));z-index:4}.th2 small{color:var(--mu);font-weight:500}
 .bkbar .seg{flex:1}#v2 .bt{background:none;border:0;padding:0 0 2px}
+#slip{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.slt{display:flex;gap:8px}.slt .chip{flex:1;height:42px;font-weight:700;font-size:13px}.slb{max-height:50vh;overflow:auto;margin-bottom:8px}.slr{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd);gap:8px}.slr small{display:block;color:var(--mu)}
+.slw{color:var(--dn);font-size:12px;margin-top:6px}.slf{display:flex;gap:8px;margin-top:8px}#v2{padding-bottom:80px}
+.fb[data-k]{cursor:pointer;border-radius:8px;padding:3px 0}.fb[data-pick="1"]{box-shadow:inset 0 0 0 2px var(--ac)}.ln2{font-size:13px}.ln2 small{color:var(--mu)}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
@@ -108,6 +112,7 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 </div>
 <div id="v2" style="display:none"></div>
 <div id="v3" style="display:none"></div>
+<div id="slip" style="display:none"></div>
 <div id="o" onclick="if(event.target==this)this.style.display='none'"><div class="sh" id="sh"></div></div>
 <script>
 const $=i=>document.getElementById(i);
@@ -154,7 +159,7 @@ function detB(id){if(BV.length)VIS=BV;det(id)}
 function setMG(v){const n=Math.round(+v);BMG=n>0?n:10;try{localStorage.setItem('bmg',BMG)}catch(e){}if($('v2').style.display!='none')bets()}
 function setBook(k){BK=k;SL={};try{localStorage.setItem('bk',k)}catch(e){}renderBook();if(D){draw();if($('v2').style.display!='none')bets()}}
 const r5=x=>Math.floor(x/5)*5;
-function tab(n){$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);document.querySelector('.bkbar').style.display=n==3?'none':'';if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
+function tab(n){setTimeout(slip,0);$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);document.querySelector('.bkbar').style.display=n==3?'none':'';if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
 function setDay(d){BD=d;bets()}
 function games(){const m={};
 (D.schedule||[]).forEach(g=>{const d=g.utc?gday(g):g.date;m[d+g.home+g.away]={date:d,utc:g.utc,home:g.home,away:g.away}});
@@ -182,7 +187,7 @@ const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDa
 const hasLine=(p,g)=>{const b=p.lines_by_date&&p.lines_by_date[g.date];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
 const sr=x=>K=='pra'?r5(x):x,sf=p=>K=='pra'?f85(p):p.f85;
 const rows=(t,g)=>{const a=D.players.filter(p=>p.team==t&&p.gp>=MG()&&(p.pf90??p.f90)>=10&&(hasAny(p,g.date)||hasLine(p,g))).sort((x,y)=>sr(y.f90)-sr(x.f90)||sr(sf(y))-sr(sf(x))||y.avg-x.avg);
-return a.length?a.map(p=>{BV.push(p.id);return`<div class="pr clk" onclick="detB(${p.id})" title="Click for details"><div><div class="n"><span>${sn(p.name)}</span></div><div class="mu">${p.gp} GP · ${f(p.avg)}</div></div><div class="fr">${[p.f90,sf(p)].map(x=>`<div class="fb">${K=='pra'?fv(x):x}</div>`).join('')}${(()=>{const nx={opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date},pl=predLeg(p,nx);return`<div class="fb">${pl.v??''}</div>`})()}<div class="fb" style="font-size:13px;line-height:1.2">${leanCell(p,g,t)}</div></div></div>`}).join(''):'<div class="pr"><span class="mu">No lines posted yet for this team</span></div>'};
+return a.length?a.map(p=>{BV.push(p.id);return`<div class="pr clk" onclick="detB(${p.id})" title="Click for details"><div><div class="n"><span>${sn(p.name)}</span></div><div class="mu">${p.gp} GP · ${f(p.avg)}</div></div><div class="fr">${[p.f90,sf(p)].map(x=>`<div class="fb">${K=='pra'?fv(x):x}</div>`).join('')}${(()=>{const nx={opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date},pl=predLeg(p,nx);return pl.v==null?'<div class="fb"></div>':`<div class="fb" ${legAttr(p,g,'pred',pl.v,'Over',pl.chance)}>${pl.v}</div>`})()}${leanCell(p,g,t)}</div></div>`}).join(''):'<div class="pr"><span class="mu">No lines posted yet for this team</span></div>'};
 BV=[];
 const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).length;
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
@@ -292,13 +297,34 @@ if(st==2&&(G.length<15||msd>6)){st=1;w.push('Held at moderate: small sample or u
 const v=st?(po>.5?'Over':'Under'):'Neither';
 w.unshift('Projection '+f(proj)+' PRA in '+f(mins)+' minutes; book consensus '+f(cons)+'; chance of Over at '+l+': '+Math.round(po*100)+'%');
 return{v,s:st,p:po,mu,w}}
-const leanCell=(p,g,t)=>{const lf=lineFor(p,g);if(!lf)return'';const r=lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});
-return r&&r.s==2?`<span class="${lc(r.v)}" title="Strong">${r.v}</span><small style="display:block">${lf.l}</small>`:''};
+const leanCell=(p,g,t)=>{const empty='<div class="fb"></div>',lf=lineFor(p,g);if(!lf)return empty;const r=lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});
+return r&&r.s==2?`<div class="fb ln2" ${legAttr(p,g,'lean',lf.l,r.v,r.v=='Over'?r.p:1-r.p)}><span class="${lc(r.v)}">${r.v}</span><small>${lf.l}</small></div>`:empty};
 const lc=x=>x=='Over'?'up':x=='Under'?'dn':'';
 /* League tab */
 let LV='st',LC='pts',ALL=false,ST=null,STE=false;
 const CATS={pts:['Points',p=>p.pts],reb:['Rebounds',p=>p.reb],ast:['Assists',p=>p.ast],pra:['PRA',p=>p.avg],stl:['Steals',p=>p.stl],blk:['Blocks',p=>p.blk],min:['Minutes',p=>p.min],ppm:['PRA/min',p=>p.min>=15?p.avg/p.min:null],def:['Defense',null]};
 const ESPN={GS:'GSW',NY:'NYK',SA:'SAS',NO:'NOP',UTAH:'UTA',WSH:'WAS'};
+/* Parlay slips: one for Lean, one for Pred */
+let SL2={lean:[],pred:[]},OPEN=null;try{SL2=JSON.parse(localStorage.getItem('slips'))||SL2}catch(e){}
+const LEGS={};
+function legAttr(p,g,type,line,side,ch){const k=[g.date,p.id,K,type].join('|'),L=glog(p).slice(-10);
+LEGS[k]={k,type,id:p.id,line,side,ch,utc:g.utc,game:g.away+' @ '+g.home,text:sn(p.name)+' '+side+' '+line+(type=='pred'?' (Pred)':'')+' '+K.toUpperCase(),hit:L.filter(x=>type=='pred'?x.pra>=line:side=='Over'?x.pra>line:x.pra<line).length+'/'+L.length};
+return`data-k="${k}" data-pick="${SL2[type].some(x=>x.k==k)?1:0}" onclick="pick(event,'${k}')"`}
+function saveSlips(){try{localStorage.setItem('slips',JSON.stringify(SL2))}catch(e){}slip()}
+function pick(e,k){e.stopPropagation();const l=LEGS[k],a=SL2[l.type],i=a.findIndex(x=>x.k==k);
+if(i>=0)a.splice(i,1);else{for(let n=a.length-1;n>=0;n--)if(a[n].id==l.id&&a[n].game==l.game)a.splice(n,1);a.push(l)}
+document.querySelectorAll('[data-k]').forEach(c=>c.dataset.pick=SL2.lean.concat(SL2.pred).some(x=>x.k==c.dataset.k)?1:0);saveSlips()}
+function unpick(t,i){SL2[t].splice(i,1);saveSlips();if($('v2').style.display!='none')bets()}
+function clearSlip(t){SL2[t]=[];OPEN=null;saveSlips();if($('v2').style.display!='none')bets()}
+function copySlip(t){navigator.clipboard&&navigator.clipboard.writeText(SL2[t].map(x=>x.text).join('\n'))}
+function openSlip(t){OPEN=OPEN==t?null:t;slip()}
+function slip(){const now=Date.now();for(const t in SL2)SL2[t]=SL2[t].filter(x=>Date.parse(x.utc)>now);
+const all=a=>Math.round(100*a.reduce((s,x)=>s*x.ch,1)),on=$('v2').style.display!='none'&&(SL2.lean.length||SL2.pred.length);
+const el=$('slip');el.style.display=on?'':'none';if(!on){OPEN=null;return}
+const a=OPEN?SL2[OPEN]:[],same=new Set(a.map(x=>x.game)).size<a.length;
+el.innerHTML=(a.length?`<div class="slb">${a.map((x,i)=>`<div class="slr"><span><b>${x.text}</b><small>${x.game} · est. ${Math.round(100*x.ch)}% · last 10: ${x.hit}</small></span><button class="x" onclick="unpick('${OPEN}',${i})">✕</button></div>`).join('')}${same?'<div class="slw">Two or more legs are from the same game, so they rise and fall together.</div>':''}${a.length>3?'<div class="slw">More than 3 legs: the chance drops fast.</div>':''}<div class="slf"><button class="chip" onclick="copySlip('${OPEN}')">Copy</button><button class="chip" onclick="clearSlip('${OPEN}')">Clear</button></div></div>`:'')+
+`<div class="slt">${['lean','pred'].filter(t=>SL2[t].length).map(t=>`<button class="chip" onclick="openSlip('${t}')">${t=='lean'?'Lean':'Pred'} parlay · ${SL2[t].length} leg${SL2[t].length>1?'s':''} · ~${all(SL2[t])}%</button>`).join('')}</div>`}
+
 function loadST(){STE=false;fetch('https://site.api.espn.com/apis/v2/sports/basketball/nba/standings').then(r=>r.json()).then(j=>{ST=j.children.map(c=>({name:c.name,rows:c.standings.entries.map(e=>{const g=(...k)=>{const x=e.stats.find(y=>k.includes(y.name)||k.includes(y.type));return x?(x.displayValue??x.value):'–'},a=e.team.abbreviation;
 return{t:ESPN[a]||a,n:e.team.shortDisplayName,w:+g('wins'),l:+g('losses'),pct:g('winPercent','winpercent'),gb:g('gamesBehind','gamesbehind'),strk:g('streak'),l10:g('Last Ten Games','lasttengames'),home:g('home','Home'),road:g('road','Road'),pf:g('avgPointsFor','avgpointsfor'),pa:g('avgPointsAgainst','avgpointsagainst')}}).sort((x,y)=>y.w/(y.w+y.l||1)-x.w/(x.w+x.l||1))}));league()}).catch(()=>{STE=true;league()})}
 function lgSet(v,c){LV=v;if(c)LC=c;league()}
@@ -356,7 +382,7 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
 ['--t','Line','The line from the book you pick in the Lines from switch (DraftKings or FanDuel). A dash means that book has no line for his next game.'],
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
+['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. Tap a Pred or Lean to add it to a parlay slip; the percentage is a model estimate with legs treated as independent. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
 ['--t','Lean (my suggestion)','In the Lean column after Pred on the Bets tab. Only strong suggestions (60%+ estimated chance) are shown; blank means none. It uses the line of the book you pick, recent minutes, points, rebounds and assists per minute, the opponent, games without missing teammates, home or away, head to head, rest, blowout risk, consistency and both books. It has no odds or injury report, and these percentages are untested estimates.'],
 ['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (at least 60% of the most games played) and, under Leaders > Defense, every team ranked by PRA allowed.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
