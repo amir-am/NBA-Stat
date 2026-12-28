@@ -784,6 +784,52 @@ def record_results():
         print(f"tracking failed: {str(e)[:150]}", file=sys.stderr)
 
 
+def _add_snapshot(store, d, when):
+    """Adds one data.json snapshot's lines, only for games that had not started at `when` (a UTC datetime)."""
+    tips = {(t, g.get("date")): g.get("utc") for g in d.get("schedule", []) for t in (g.get("home"), g.get("away"))}
+    for p in d.get("players", []):
+        for stat, days in {"pra": p.get("lines_by_date") or {}, **(p.get("mk") or {})}.items():
+            for day, v in days.items():
+                tip = tips.get((p.get("team"), day))
+                if not tip or dt.datetime.fromisoformat(tip.replace("Z", "+00:00")) <= when:
+                    continue
+                od = ((p.get("od") or {}).get(stat) or {}).get(day) or {}
+                for book in ("dk", "fd"):
+                    if v.get(book) is not None:
+                        price = (od.get(book) or {}).get(f"{v[book]:g}") or [None, None]
+                        store.setdefault(f'{day}|{p["id"]}|{stat}', {})[book] = [v[book], *price]
+
+
+def archive_lines():
+    """lines.json keeps the last pre-game line of every player, for testing the Lean. The first run reads git history."""
+    try:
+        import subprocess
+
+        def git(*a):
+            return subprocess.run(["git", *a], capture_output=True, text=True, timeout=120).stdout
+
+        if os.path.exists("lines.json"):
+            with open("lines.json") as f:
+                store = json.load(f)
+        else:
+            store = {}
+            git("fetch", "--unshallow", "--quiet")
+            for row in git("log", "--reverse", "--format=%H %cI", "--", "data.json").split("\n"):
+                try:
+                    rev, when = row.split()
+                    _add_snapshot(store, json.loads(git("show", f"{rev}:data.json")), dt.datetime.fromisoformat(when))
+                except Exception:
+                    continue
+        with open("data.json") as f:
+            _add_snapshot(store, json.load(f), dt.datetime.now(dt.timezone.utc))
+        with open("lines.json", "w") as f:
+            json.dump(store, f, separators=(",", ":"))
+        days = sorted({k.split("|")[0] for k in store})
+        print(f"lines archive: {len(store)} player lines over {len(days)} game days")
+    except Exception as e:
+        print(f"lines archive failed: {str(e)[:150]}", file=sys.stderr)
+
+
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     season = season_str(now)
@@ -857,6 +903,7 @@ def main():
     os.replace("data.json.tmp", "data.json")
     print("OK", len(out["players"]), "players")
     record_results()
+    archive_lines()
 
 
 if __name__ == "__main__":
