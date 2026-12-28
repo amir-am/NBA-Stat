@@ -194,7 +194,7 @@ const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).leng
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
-const head=`<div class="bt">${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}${record()}</div>
+const head=`<div class="bt">${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}<div class="mu" style="margin-top:8px">Lean tested at 49%: below break-even</div>${record()}</div>
 <div class="stk"><div class="stl"><b>${{pra:'PRA',pts:'Points',reb:'Rebounds',ast:'Assists'}[K]}</b><span>${lab(BD)} · ${BN[BK]}</span></div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
@@ -286,18 +286,24 @@ const proj=base*mins*mx,R=H.slice(-20),av=mean(R.map(x=>x.pra));
 const sd=Math.max(CFG[K].fl,.7*Math.sqrt(mean(R.map(x=>(x.pra-av)**2)))+.3*Math.sqrt(CFG[K].k*Math.max(proj,1)));
 const msd=Math.sqrt(mean(R.map(x=>(x.m-mean(R.map(y=>y.m)))**2)));
 return{G,H,R,d,w,mins,mx,proj,sd,msd}}
+/* Lean: median PRA formula fitted on every game this season */
+const LW=[.91252,.12117,-.11022,.14427,.00865,-.11958,-.29373,.31879,.17778,-.0711,-.33152,.37585,.12512],LB=-.5857,ALW=new WeakMap();
+const avgOf=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
+function allowed(){let A=ALW.get(D.players);if(A)return A;A={};D.players.forEach(q=>{let sum=0;glog(q).forEach((x,n)=>{if(n>=8&&x.m>=15)(A[x.o]||(A[x.o]=[])).push(x.pra/Math.max(sum/n,1));sum+=x.pra})});ALW.set(D.players,A);return A}
 function lean(p,l,nx){
 if(l==null||isNaN(l))return null;
-const J=project(p,nx);if(J.why)return{v:'Neither',s:0,w:[J.why]};
-const{G,H,d,w,mins,mx,proj,sd,msd}=J;
-const b=p.lines_by_date&&p.lines_by_date[d],ls=b?[b.dk,b.fd].filter(y=>y!=null):[],cons=ls.length?mean(ls):l;
-const mu=cons+.45*(proj-cons),hit=ew(H,15,x=>x.pra/Math.max(x.m,1)*mins*mx>l?1:0);
-const po=.75*(1-cdf((l-(mu-CFG[K].sk))/sd))+.25*(.5+.45*(hit-.5)),side2=Math.max(po,1-po);
-let st=side2>=.6?2:side2>=.55?1:0;
-if(st==2&&(G.length<15||msd>6)){st=1;w.push('Held at moderate: small sample or unstable minutes')}
-const v=st?(po>.5?'Over':'Under'):'Neither';
-w.unshift('Projection '+f(proj)+' PRA in '+f(mins)+' minutes; book consensus '+f(cons)+'; chance of Over at '+l+': '+Math.round(po*100)+'%');
-return{v,s:st,p:po,mu,w}}
+const N=nx||p.next,G=glog(p),none=t=>({v:'Neither',s:0,p:.5,w:[t]});
+if(!N)return none('No upcoming game');
+if(G.length<8||!(G[0].m>=0))return none('Fewer than 8 games');
+const d=gday(N);
+if(hurt(p,d)||pstat(p,d)=='out')return none('Likely out');
+const last=G[G.length-1].d;if(dd(last,d)>12)return none('Long absence');
+const v=G.map(x=>x.pra),m=G.map(x=>x.m),l5=m.slice(-5),t=v.slice(-10).sort((a,b)=>a-b),h=t.length>>1,med=t.length%2?t[h]:(t[h-1]+t[h])/2,mv=avgOf(v),
+o=allowed()[N.opp]||[],out=absent(p.team,d).out.filter(q=>q.id!=p.id&&q.min>=22).reduce((a,q)=>a+q.min,0),rest=dd(last,d),
+F=[mv,avgOf(v.slice(-10)),avgOf(v.slice(-5)),avgOf(v.slice(-3)),med,v.reduce((a,x)=>a+x,0)/Math.max(m.reduce((a,x)=>a+x,0),1)*avgOf(l5),avgOf(m),avgOf(l5),N.home?1:0,rest==1?1:0,Math.min(rest,10),out/10,o.length?(avgOf(o)-1)*mv:0],
+mu=F.reduce((a,x,i)=>a+x*LW[i],K=='pra'?LB:LB*mv/25),R=v.slice(-20),rm=avgOf(R),
+sd=Math.max(K=='pra'?3:1.2,Math.sqrt(avgOf(R.map(x=>(x-rm)**2)))),e=(mu-l)/sd,s=Math.abs(e)>=.6?2:0;
+return{v:s?(e>0?'Over':'Under'):'Neither',s,p:.5,w:['Projected median '+f(mu)]}}
 const leanCell=(p,g,t)=>{const empty='<div class="fb"></div>',lf=lineFor(p,g);if(!lf)return empty;const r=lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});
 return r&&r.s==2?`<div class="fb ln2" ${legAttr(p,g,'lean',lf.l,r.v,r.v=='Over'?r.p:1-r.p)}><span class="${lc(r.v)}">${r.v}</span><small>${lf.l}</small></div>`:empty};
 const lc=x=>x=='Over'?'up':x=='Under'?'dn':'';
@@ -368,7 +374,7 @@ const tl=(k,v,get,s)=>{const r=get?rankOf(p,get):null;return`<div class="tl"><di
 const A=(k,gk)=>q=>av3(q,k,gk),ppm=q=>q.min>0?q.avg/q.min:null;
 const pl=p.next?predLeg(p,p.next):{v:null,why:['no upcoming game']},ln=has?lean(p,l):null,strong=ln&&ln.s==2,grp=(t,x)=>`<div class="hh">${t}</div><div class="g eq">${x}</div>`;
 $('sh').innerHTML=`<div class="hd"><div style="display:flex;align-items:center;gap:10px">${logo(p.team)}<div><b>${p.name}</b><div class="mu">${p.team}, ${p.gp} games played${p.next?' · '+(p.next.home?'vs ':'@ ')+p.next.opp:''}</div></div></div><div style="display:flex;gap:6px">${pv?`<button class="x" onclick="det(${pv})" title="Previous player in the list">‹</button>`:''}${nt?`<button class="x" onclick="det(${nt})" title="Next player in the list">›</button>`:''}<button class="x" onclick="$('o').style.display='none'" title="Close">✕</button></div></div><div class="bd">
-${grp('Next game',tl('Line',has?l:'–',null,has?BN[BK]:'none yet')+tl('Pred PRA',pl.v!=null?pl.v+'+':'',null,pl.v!=null?Math.round(pl.chance*100)+'% chance':'not strong')+tl('Lean',strong?`<span class="${lc(ln.v)}">${ln.v}</span>`:'–',null,strong?'strong':'not strong'))}
+${grp('Next game',tl('Line',has?l:'–',null,has?BN[BK]:'none yet')+tl('Pred PRA',pl.v!=null?pl.v+'+':'',null,pl.v!=null?Math.round(pl.chance*100)+'% chance':'not strong')+tl('Lean',strong?`<span class="${lc(ln.v)}">${ln.v}</span>`:'–',null,strong?'tested at 49%':''))}
 ${grp('PRA',tl('Season',f(p.avg),q=>q.avg)+tl('Last 5',f(p.l5),q=>q.l5,sg(d5)+' vs season')+tl('Per minute',f(p.avg/p.min,2),ppm))}
 ${grp('Scoring',tl('Points',f(av3(p,'pts','p')),A('pts','p'))+tl('Rebounds',f(av3(p,'reb','r')),A('reb','r'))+tl('Assists',f(av3(p,'ast','a')),A('ast','a')))}
 ${grp('Defense and minutes',tl('Steals',f(av3(p,'stl','s')),A('stl','s'))+tl('Blocks',f(av3(p,'blk','b')),A('blk','b'))+tl('Minutes',f(p.min),q=>q.min))}
@@ -384,7 +390,7 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--t','Line','The line from the book you pick in the Lines from switch (DraftKings or FanDuel). A dash means that book has no line for his next game.'],
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
 ['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. The small number under a pick is its decimal odds, green when the odds pay enough for its estimated chance. Tap an F90, F85, Pred or Lean to add it to your parlay slip; the percentage is a model estimate with legs treated as independent. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
-['--t','Lean (my suggestion)','In the Lean column after Pred on the Bets tab. Only strong suggestions (60%+ estimated chance) are shown; blank means none. It uses the line of the book you pick, recent minutes, points, rebounds and assists per minute, the opponent, games without missing teammates, home or away, head to head, rest, blowout risk, consistency and both books. It has no odds or injury report, and these percentages are untested estimates.'],
+['--t','Lean (my suggestion)','A formula fitted on every game this season: recent scoring, minutes, home or away, rest, missing teammates and the opponent. It shows only when its projection is well away from the line. On past PRA lines a replay of this page won 49% of 147 picks, below the 52.4% needed to break even, and it is untested for PTS, REB and AST. The slip counts a Lean as 50%.'],
 ['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (at least 60% of the most games played) and, under Leaders > Defense, every team ranked by PRA allowed.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
