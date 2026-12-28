@@ -93,10 +93,11 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .stk{position:sticky;top:0;z-index:5;background:var(--bg,Canvas);padding:calc(6px + env(safe-area-inset-top,0px)) 12px 8px;border-bottom:1px solid var(--bd)}
 .stl{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;margin-bottom:5px}.stl b{font-size:15px}.stl span{color:var(--mu)}.stk .seg{display:flex;margin:0}.stk .seg button{flex:1;height:34px}
 #v2 .gc{overflow:clip}#v2 .th2{position:sticky;top:calc(81px + env(safe-area-inset-top,0px));z-index:4}.th2 small{color:var(--mu);font-weight:500}
+.bkbar .seg{flex:1}#v2 .bt{background:none;border:0;padding:0 0 2px}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
-<div class="bkbar"><span class="cl2">Lines from</span><div class="seg" id="bkseg"></div><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻ Update</button></div>
+<div class="bkbar"><div class="seg" id="bkseg"></div><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻ Update</button></div>
 <div id="upmsg" class="mu" style="display:none;padding:6px 16px 0"></div>
 <div id="v1">
 <div class="qw"><input id="q" placeholder="Search a player"></div>
@@ -172,7 +173,7 @@ function setStat(k){K=k;bets()}
 function bets(){if(K=='pra')return betsPage();env();const all=D.players,view=statPlayers(K);FULL=all;D.players=view;OD=null;try{betsPage()}finally{D.players=all;FULL=null;OD=null}}
 let TR=null;
 fetch('results.json?t='+Date.now()).then(r=>r&&r.ok?r.json():null).then(j=>{TR=j}).catch(()=>{});
-function record(){const a=Object.values(TR||{}).filter(x=>x.stat==K),t=(n,y)=>{const r=a.filter(x=>x.type==y&&(x.res=='win'||x.res=='loss'));return r.length?n+' '+r.filter(x=>x.res=='win').length+'/'+r.length:n+' no results yet'};return'Tracked: '+t('Lean','lean')+' · '+t('Pred','pred')}
+function record(){const a=Object.values(TR||{}).filter(x=>x.stat==K&&(x.res=='win'||x.res=='loss')),t=(n,y)=>{const r=a.filter(x=>x.type==y);return r.length?n+' '+r.filter(x=>x.res=='win').length+'/'+r.length:''},x=[t('Lean','lean'),t('Pred','pred')].filter(Boolean);return x.length?'<div class="mu" style="margin-top:8px">Tracked: '+x.join(' · ')+'</div>':''}
 function betsPage(){
 const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw,d3],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
 G0=games().filter(g=>days.includes(g.date)),G=G0.filter(g=>!started(g));
@@ -187,8 +188,7 @@ const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).leng
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
-const head=`<div class="bt"><div class="bth"><div><div class="btt">${lab(BD)}</div><div class="mu">${full}</div></div><div class="btg" style="text-align:right">${day.length} game${day.length==1?'':'s'}<br>${have} with a ${BN[BK]} line</div></div>
-<div class="cl2">Day</div>${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}<div class="mu" style="margin-top:8px">${record()}</div></div>
+const head=`<div class="bt">${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}${record()}</div>
 <div class="stk"><div class="stl"><b>${{pra:'PRA',pts:'Points',reb:'Rebounds',ast:'Assists'}[K]}</b><span>${lab(BD)} · ${BN[BK]}</span></div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
@@ -345,7 +345,6 @@ ${grp('Next game',tl('Line',has?l:'–',null,has?BN[BK]:'none yet')+tl('Pred PRA
 ${grp('PRA',tl('Season',f(p.avg),q=>q.avg)+tl('Last 5',f(p.l5),q=>q.l5,sg(d5)+' vs season')+tl('Per minute',f(p.avg/p.min,2),ppm))}
 ${grp('Scoring',tl('Points',f(av3(p,'pts','p')),A('pts','p'))+tl('Rebounds',f(av3(p,'reb','r')),A('reb','r'))+tl('Assists',f(av3(p,'ast','a')),A('ast','a')))}
 ${grp('Defense and minutes',tl('Steals',f(av3(p,'stl','s')),A('stl','s'))+tl('Blocks',f(av3(p,'blk','b')),A('blk','b'))+tl('Minutes',f(p.min),q=>q.min))}
-${grp('Consistency',tl('Last 5 min',f(p.l5min),q=>q.l5min,sg(dm)+' vs season')+tl('Std dev',f(p.sd))+tl('Low to high',p.mn+' to '+p.mx))}
 <div class="hh">PRA, last ${G15.length} games</div><svg viewBox="0 0 ${W} ${H}" width="100%">${bars}${ly}</svg>
 <div class="hh">Season Stat</div>
 <table><tr><th>Date</th><th>Opp</th><th>Min</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>PRA</th></tr>`+
