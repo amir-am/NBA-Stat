@@ -432,6 +432,9 @@ def events_from(j):
     return []
 
 
+SEEN = {}   # every line and price received, for add_odds
+
+
 def parse_events(events, retrieved_at):
     """Event objects (the-odds-api style) -> one record per event/book/player/line with Over and Under prices."""
     recs = {}
@@ -464,6 +467,7 @@ def parse_events(events, retrieved_at):
                         "commence_time": ev.get("commence_time"), "book": bkey, "book_title": bk.get("title") or bkey,
                         "dfs": bkey in DFS_BOOKS, "market": MARKET, "line_type": m.get("line_type") or "unknown",
                         "last_update": m.get("last_update"), "retrieved_at": retrieved_at, **g}
+    SEEN.update(recs)
     return list(recs.values())
 
 
@@ -585,6 +589,24 @@ def add_stat_lines(players, now):
             print(f"{stat} lines failed: {str(e)[:150]}", file=sys.stderr)
         finally:
             MARKET = pra
+
+
+def add_odds(players, now):
+    """p["od"][stat][date][dk|fd][line] = [over price, under price]."""
+    stats = {"player_points_rebounds_assists": "pra", **{m: s for s, m in STAT_MARKETS.items()}}
+    limit = (now + dt.timedelta(days=10)).date().isoformat()
+    found = {}
+    for r in SEEN.values():
+        stat, date = stats.get(r["market"]), _et_date(r.get("commence_time"))
+        book = {"draftkings": "dk", "fanduel": "fd"}.get(r["book"])
+        if stat and book and date <= limit and (r["over_price"] or r["under_price"]):
+            d = found.setdefault(norm_name(r["player"]), {}).setdefault(stat, {}).setdefault(date, {})
+            d.setdefault(book, {})[f'{r["line"]:g}'] = [r["over_price"], r["under_price"]]
+    for p in players:
+        if norm_name(p["name"]) in found:
+            p["od"] = found[norm_name(p["name"])]
+    rows = [b for p in found.values() for s in p.values() for d in s.values() for b in d.values()]
+    print(f"odds saved for {len(found)} players; {sum(len(b) > 1 for b in rows)} of {len(rows)} have alternate lines")
 
 
 def add_injuries(players):
@@ -823,6 +845,7 @@ def main():
                 n += 1
         out["lines_source"], out["lines_count"] = src, n
         add_stat_lines(out["players"], now)
+        add_odds(out["players"], now)
         print(f"lines matched: {n} of {len(lines)} ({src})")
         if n == 0:
             status.append("lines found but no player names matched, e.g. " + ", ".join(list(lines)[:3]))
