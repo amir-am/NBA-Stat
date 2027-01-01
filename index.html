@@ -99,10 +99,12 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .slw{color:var(--dn);font-size:12px;margin-top:6px}.slf{display:flex;gap:8px;margin-top:8px}
 .fb[data-k]{cursor:pointer;border-radius:8px;padding:3px 0}.fb[data-pick="1"]{box-shadow:inset 0 0 0 2px var(--ac)}.ln2{font-size:13px}.ln2 small{color:var(--mu)}
 .fb[data-od]::after{content:attr(data-od);display:block;font-size:10px;font-weight:600;color:var(--mu)}.fb[data-val="1"]::after{color:var(--up)}.slw.ok{color:var(--up)}
+.hbs{display:flex;gap:6px;align-items:center;justify-self:end}.hbs .upbtn{margin:0;min-width:36px}
+.stk .r2{display:flex;gap:8px;margin-bottom:6px}.stk .r2 .seg:first-child{flex:1.6}.stk .r2 .seg:last-child{flex:1}#v2 .th2{top:calc(101px + env(safe-area-inset-top,0px))}
 </style></head><body>
-<div class="hero"><div class="hg"><h1>PRA Props</h1><button class="hb" onclick="help()">? Help</button><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
+<div class="hero"><div class="hg"><h1>PRA Props</h1><div class="hbs"><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻</button><button class="hb" onclick="help()">? Help</button></div><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
-<div class="bkbar"><div class="seg" id="bkseg"></div><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻ Update</button></div>
+<div class="bkbar"><div class="seg" id="bkseg"></div></div>
 <div id="upmsg" class="mu" style="display:none;padding:6px 16px 0"></div>
 <div id="v1">
 <div class="qw"><input id="q" placeholder="Search a player"></div>
@@ -160,7 +162,7 @@ function detB(id){if(BV.length)VIS=BV;det(id)}
 function setMG(v){const n=Math.round(+v);BMG=n>0?n:10;try{localStorage.setItem('bmg',BMG)}catch(e){}if($('v2').style.display!='none')bets()}
 function setBook(k){BK=k;SL={};try{localStorage.setItem('bk',k)}catch(e){}renderBook();if(D){draw();if($('v2').style.display!='none')bets()}}
 const r5=x=>Math.floor(x/5)*5;
-function tab(n){setTimeout(slip,0);$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);document.querySelector('.bkbar').style.display=n==3?'none':'';if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
+function tab(n){document.querySelector('.bkbar').style.display=n==1?'':'none';setTimeout(slip,0);$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
 function setDay(d){BD=d;bets()}
 function games(){const m={};
 (D.schedule||[]).forEach(g=>{const d=g.utc?gday(g):g.date;m[d+g.home+g.away]={date:d,utc:g.utc,home:g.home,away:g.away}});
@@ -181,7 +183,7 @@ let TR=null;
 fetch('results.json?t='+Date.now()).then(r=>r&&r.ok?r.json():null).then(j=>{TR=j}).catch(()=>{});
 function record(){const a=Object.values(TR||{}).filter(x=>x.stat==K&&(x.res=='win'||x.res=='loss')),t=(n,y)=>{const r=a.filter(x=>x.type==y);return r.length?n+' '+r.filter(x=>x.res=='win').length+'/'+r.length:''},x=[t('Lean','lean'),t('Pred','pred')].filter(Boolean);return x.length?'<div class="mu" style="margin-top:8px">Tracked: '+x.join(' · ')+'</div>':''}
 function betsPage(){
-const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw,d3],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
+const tmw=new Date(Date.parse(TODAY+'T12:00Z')+864e5).toISOString().slice(0,10),d3=new Date(Date.parse(TODAY+'T12:00Z')+2*864e5).toISOString().slice(0,10),days=[TODAY,tmw],started=g=>pd(g.utc)&&pd(g.utc)<=new Date(),
 G0=games().filter(g=>days.includes(g.date)),G=G0.filter(g=>!started(g));
 if(!days.includes(BD))BD=G.some(g=>g.date==TODAY)?TODAY:tmw;
 const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
@@ -196,8 +198,8 @@ TOP=new Set(day.flatMap(g=>[g.away,g.home].flatMap(t=>list(t,g).map(p=>{const lf
 let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
-const head=`<div class="bt">${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}<div class="mu" style="margin-top:8px">Lean: top 3 a day only, not proven profitable</div>${record()}</div>
-<div class="stk"><div class="stl"><b>${{pra:'PRA',pts:'Points',reb:'Rebounds',ast:'Assists'}[K]}</b><span>${lab(BD)} · ${BN[BK]}</span></div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
+const head=`<div class="bt">${record()}</div>
+<div class="stk"><div class="r2">${seg(days.map(d=>[d,lab(d)]),BD,'setDay')}${seg([['dk','DK'],['fd','FD']],BK,'setBook')}</div>${seg([['pra','PRA'],['pts','PTS'],['reb','REB'],['ast','AST']],K,'setStat')}</div>`;
 
 if(!day.length){$('v2').innerHTML=head+`<div class="gc"><div class="pr"><span class="mu">${gone?(gone==1?'The only game':'All '+gone+' games')+' for '+lab(BD).toLowerCase()+(gone==1?' has':' have')+' already started, so '+(gone==1?'it is':'they are')+' hidden.':'No games are scheduled for '+lab(BD).toLowerCase()+' in the data yet. Data is refreshed every hour.'}</span></div></div>`;return}
 $('v2').innerHTML=head+day.map(g=>`<div class="gc"><div class="gh">${logo(g.away)}<span>${g.away} @ ${g.home}</span>${logo(g.home)}<span class="tp">${g.utc&&gtime(g)?gtime(g)+' ET':''}</span></div>
@@ -409,7 +411,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season+' · v1';
+$('se').textContent='NBA regular season '+d.season+' · v2';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
@@ -428,7 +430,7 @@ if(upBusy)return;
 let tok='';try{tok=localStorage.getItem('ghtok')||''}catch(e){}
 if(!tok){tok=(prompt('One-time setup: paste your GitHub token (the one used for the hourly timer). It is saved only on this device.')||'').trim();
 if(!tok){upNote('Update cancelled: no token entered.',true);return}try{localStorage.setItem('ghtok',tok)}catch(e){}}
-upBusy=true;const b=$('upbtn');b.classList.add('busy');b.textContent='Updating…';upNote('Starting the update…');
+upBusy=true;const b=$('upbtn');b.classList.add('busy');b.textContent='…';upNote('Starting the update…');
 try{
 const before=D?D.updated:'';
 const r=await fetch('https://api.github.com/repos/'+REPO+'/actions/workflows/update.yml/dispatches',{method:'POST',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+tok,'X-GitHub-Api-Version':'2022-11-28'},body:JSON.stringify({ref:'main'})});
@@ -441,7 +443,7 @@ const sec=Math.round((Date.now()-t0)/1000);upNote('Update running, '+Math.floor(
 try{const d=await(await fetch('data.json?'+Date.now(),{cache:'no-store'})).json();if(d.updated!==before){apply(d,false);upNote('Updated.');setTimeout(()=>upNote(''),4000);return}}catch(e){}}
 upNote('The update was started but the new data has not appeared yet. It may still finish, so reopen the app in a minute.',true)
 }catch(e){upNote(String(e.message||e),true)}
-finally{upBusy=false;b.classList.remove('busy');b.textContent='↻ Update'}}
+finally{upBusy=false;b.classList.remove('busy');b.textContent='↻'}}
 let busy=false;
 function refresh(){
 if(busy)return;const a=document.activeElement;if(a&&a.classList&&a.classList.contains('ln'))return;
