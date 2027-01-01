@@ -748,7 +748,7 @@ for (const k of ['pra', 'pts', 'reb', 'ast']) {
   for (const g of soon) for (const p of view) {
     if (p.team != g.home && p.team != g.away) continue;
     const nx = { opp: p.team == g.home ? g.away : g.home, home: p.team == g.home, utc: g.utc, date: g.date };
-    const shown = p.gp >= 10 && (p.pf90 ?? p.f90) >= 10, base = { id: p.id, name: p.name, stat: k, date: g.date, res: null };
+    const shown = awardOK(p), base = { id: p.id, name: p.name, stat: k, date: g.date, res: null };
     for (const book of ['dk', 'fd']) {
       BK = book; const key = [g.date, p.id, k, book].join('|'), lf = lineFor(p, g), r = shown && lf ? lean(p, lf.l, nx) : null;
       if (r && r.s == 2) R[key] = { ...base, type: 'lean', book, side: r.v, line: lf.l }; else delete R[key];
