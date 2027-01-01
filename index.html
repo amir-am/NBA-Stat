@@ -119,6 +119,7 @@ body{font-variant-numeric:tabular-nums}button{-webkit-tap-highlight-color:transp
 @media(max-width:350px){.bar label{font-size:11px}.bar input,.bar select,.bar .chip{font-size:12px;padding:0 4px}.bar label input{width:34px}}
 .bar input{padding:0 2px;text-align:center}.bar label input{width:42px}.lgw .gc{margin:10px 12px}.lr{grid-template-columns:22px minmax(0,1fr) 20px 40px 32px 28px 28px;padding-left:8px;padding-right:8px}.lr b{white-space:nowrap}
 @media(max-width:350px){.lr>span>:not(span){display:none}.sea{font-size:12px}}
+label:has(>#mg){display:none!important}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><div class="hbs"><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻</button><button class="hb" onclick="help()">? Help</button></div><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
@@ -207,13 +208,13 @@ if(!days.includes(BD))BD=G.some(g=>g.date==TODAY)?TODAY:tmw;
 const lab=d=>d==TODAY?'Today':d==tmw?'Tomorrow':new Date(d+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
 const hasLine=(p,g)=>{const b=p.lines_by_date&&p.lines_by_date[g.date];return !!(b&&(b.dk!=null||b.fd!=null||b.line!=null))};
 const sr=x=>K=='pra'?r5(x):x,sf=p=>K=='pra'?f85(p):p.f85;
-const list=(t,g)=>D.players.filter(p=>p.team==t&&p.gp>=MG()&&(p.pf90??p.f90)>=10&&p.f90>=({pts:5,reb:4,ast:2}[K]||0)&&(hasAny(p,g.date)||hasLine(p,g))).sort((x,y)=>sr(y.f90)-sr(x.f90)||sr(sf(y))-sr(sf(x))||y.avg-x.avg);
+const list=(t,g)=>D.players.filter(p=>p.team==t&&awardOK(p)&&(p.pf90??p.f90)>=10&&p.f90>=({pts:5,reb:4,ast:2}[K]||0)&&(hasAny(p,g.date)||hasLine(p,g))).sort((x,y)=>sr(y.f90)-sr(x.f90)||sr(sf(y))-sr(sf(x))||y.avg-x.avg);
 const rows=(t,g)=>{const a=list(t,g);
 return a.length?a.map(p=>{BV.push(p.id);return`<div class="pr clk" onclick="detB(${p.id})" title="Click for details"><div><div class="n"><span>${sn(p.name)}</span></div><div class="mu">${p.gp} GP · ${f(p.avg)}</div></div><div class="fr">${[p.f90,sf(p)].map((x,i)=>{const v=sr(x);return`<div class="fb" ${v>0?legAttr(p,g,i?'f85':'f90',v,'Over',i?.83:.89):''}>${K=='pra'?fv(x):x}</div>`}).join('')}${(()=>{const nx={opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date},pl=predLeg(p,nx);return pl.v==null?'<div class="fb"></div>':`<div class="fb" ${legAttr(p,g,'pred',pl.v,'Over',pl.chance)}>${pl.v}</div>`})()}${leanCell(p,g,t)}</div></div>`}).join(''):'<div class="pr"><span class="mu">No lines posted yet for this team</span></div>'};
 BV=[];
 const day=G.filter(g=>g.date==BD),gone=G0.filter(g=>g.date==BD&&started(g)).length;
 TOP=new Set(day.flatMap(g=>[g.away,g.home].flatMap(t=>list(t,g).map(p=>{const lf=lineFor(p,g),r=lf&&lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});return r&&r.s==2?[Math.max(r.p,1-r.p),p.id]:null}))).filter(Boolean).sort((a,b)=>b[0]-a[0]).slice(0,3).map(x=>x[1]));
-let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&p.gp>=MG()).forEach(p=>{elig++;if(lineFor(p,g))have++})));
+let elig=0,have=0;day.forEach(g=>[g.away,g.home].forEach(t=>D.players.filter(p=>p.team==t&&awardOK(p)).forEach(p=>{elig++;if(lineFor(p,g))have++})));
 const seg=(items,cur,fn)=>'<div class="seg">'+items.map(([k,t])=>`<button class="${k==cur?'on':''}" onclick="${fn}('${k}')">${t}</button>`).join('')+'</div>';
 const full=new Date(BD+'T12:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'});
 const head=`<div class="bt">${record()}</div>
@@ -362,19 +363,23 @@ tbl=(title,cls,rows,zones)=>`<div class="gc"><div class="gh ${cls}"><span>${titl
 const all=ST.flatMap(c=>c.rows.map((r,seed)=>({...r,seed,conf:/east/i.test(c.name)?'East':'West'}))).sort((x,y)=>pc(y)-pc(x)),t=all[0];
 h=`<div class="chips two"><button class="chip${ALL?'':' on'}" onclick="ALL=false;league()">East &amp; West</button><button class="chip${ALL?' on':''}" onclick="ALL=true;league()">Overall</button></div>`+(ALL?tbl('All teams','',all.map(r=>({...r,gb:((t.w-r.w+r.l-t.l)/2)||'-'})),false)+'<p class="mu lgn">Number: overall rank. Color: place in its own conference (green = playoffs, amber = play-in).</p>':ST.map(c=>tbl(c.name,/east/i.test(c.name)?'he':'hw',c.rows,true)).join('')+'<p class="mu lgn">Green: playoff places. Amber: play-in. Source: ESPN.</p>')}
 }else if(LC!='def'){
-const need=Math.ceil(.6*Math.max(...D.players.map(p=>p.gp))),[name,get]=CATS[LC];
-const top=D.players.filter(p=>p.gp>=need&&get(p)!=null).sort((a,b)=>get(b)-get(a)).slice(0,10),mx=get(top[0])||1;VIS=top.map(p=>p.id);
-h=`<div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip${k==LC?' on':''}" onclick="lgSet('ld','${k}')">${c[0]}</button>`).join('')}</div><div class="gc"><div class="gh"><span>Top 10 · ${name}</span><span class="tp">${need}+ games</span></div>${top.map((p,i)=>`<div class="ld${i<3?' top':''}" onclick="det(${p.id})"><i>${i+1}</i>${logo(p.team)}<span><em>${sn(p.name)}</em><u style="width:${Math.max(4,100*get(p)/mx)}%"></u></span><b>${LC=='up'&&get(p)>0?'+':''}${f(get(p),LC=='ppm'?2:1)}</b></div>`).join('')}</div>`;
+const [name,get]=CATS[LC];
+const top=D.players.filter(p=>awardOK(p)&&get(p)!=null).sort((a,b)=>get(b)-get(a)).slice(0,10),mx=get(top[0])||1;VIS=top.map(p=>p.id);
+h=`<div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip${k==LC?' on':''}" onclick="lgSet('ld','${k}')">${c[0]}</button>`).join('')}</div><div class="gc"><div class="gh"><span>Top 10 · ${name}</span><span class="tp">65-game pace</span></div>${top.map((p,i)=>`<div class="ld${i<3?' top':''}" onclick="det(${p.id})"><i>${i+1}</i>${logo(p.team)}<span><em>${sn(p.name)}</em><u style="width:${Math.max(4,100*get(p)/mx)}%"></u></span><b>${LC=='up'&&get(p)>0?'+':''}${f(get(p),LC=='ppm'?2:1)}</b></div>`).join('')}</div>`;
 }else{
 const chips=`<div class="chips">${Object.entries(CATS).map(([k,c])=>`<button class="chip${k==LC?' on':''}" onclick="lgSet('ld','${k}')">${c[0]}</button>`).join('')}</div>`;
 const t=Object.entries(D.teams||{}).sort((a,b)=>a[1].allowed-b[1].allowed),mx=Math.max(...t.map(x=>x[1].allowed));
 h=chips+`<div class="gc"><div class="gh"><span>PRA allowed per game</span><span class="tp">toughest first</span></div>${t.map(([k,v],i)=>`<div class="ld"><i>${i+1}</i>${logo(k)}<span><em>${k}</em><u class="${i<10?'hard':i>=20?'easy':''}" style="width:${100*v.allowed/mx}%"></u></span><b>${f(v.allowed)}</b></div>`).join('')}</div>`}
 $('v3').innerHTML='<div class="lgw">'+seg+h+'</div>'}
+/* NBA award rule at today's pace: 65 of 82 team games, 20+ minutes (two of 15-19 also count) */
+let TGC=null,TGS=null;
+function awardOK(p){const all=FULL||D.players;if(TGS!==all){TGS=all;TGC={};const d={};all.forEach(q=>glog(q).forEach(x=>{const t=d[q.team]||(d[q.team]={});t[x.d]=(t[x.d]||0)+1}));for(const t in d)TGC[t]=Object.values(d[t]).filter(c=>c>=5).length}
+const G=glog(p),n=G.filter(x=>x.m>=20).length+Math.min(2,G.filter(x=>x.m>=15&&x.m<20).length);return n>=Math.ceil((TGC[p.team]||0)*65/82)}
 function draw(){
 $('th').innerHTML='<tr>'+C.map((c,i)=>`<th class="${c.g?'sb':''} ${S.k==i?'on':''} ${c.c||''}"${c.g?` onclick="srt(${i})" title="Click to sort"`:''}>${c.l}${c.g?`<span class="ar${S.k==i?' on':''}">${S.k==i&&S.d>0?'↑':'↓'}</span>`:''}</th>`).join('')+'</tr>';
 const q=$('q').value.toLowerCase();
 const N=+$('tp').value||50;
-const base=D.players.filter(p=>p.avg>=10&&(!TM||p.team==TM)&&(!TD||plays(p))&&p.name.toLowerCase().includes(q)).sort((x,y)=>y.avg-x.avg);
+const base=D.players.filter(p=>awardOK(p)&&p.avg>=10&&(!TM||p.team==TM)&&(!TD||plays(p))&&p.name.toLowerCase().includes(q)).sort((x,y)=>y.avg-x.avg);
 let a=base.slice(0,N),fill=0;
 const g=C[S.k].g;a.sort((x,y)=>{const u=g(x),v=g(y);if(u==null)return 1;if(v==null)return-1;return(u>v?1:u<v?-1:0)*S.d});
 VIS=a.map(p=>p.id);
@@ -409,7 +414,8 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
 ['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. The small number under a pick is its decimal odds, green when the odds pay enough for its estimated chance. Tap an F90, F85, Pred or Lean to add it to your parlay slip; the percentage is a model estimate with legs treated as independent. An empty Pred means not strong enough, fewer than 15 games, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
 ['--t','Lean (my suggestion)','Only the 3 strongest of the day are shown for the chosen stat. It uses recent minutes and production, the opponent, missing teammates, home or away, rest and both books. It has not been shown to beat the bookmaker.'],
-['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (at least 60% of the most games played) and, under Leaders > Defense, every team ranked by PRA allowed.'],
+['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (on pace for the 65-game rule) and, under Leaders > Defense, every team ranked by PRA allowed.'],
+['--l','Who is listed','Only players on pace for the NBA\u2019s 65-game award rule: games of 20+ minutes (up to two of 15 to 19 also count) in at least 65 of every 82 games their team has played.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--n','Next, Date, Allowed','Next is who he plays next (vs is home, @ is away). Date is when, with tip-off time in Eastern time. Allowed is how many PRA that team gives up per game to all opposing players, with its rank: #1 gives up the most (green, 1 to 10), #30 the least (red, 21 to 30). It covers the whole team, not one position.'],
 ['--a','Search, Teams, Today, Top, Min GP','Search a player by name. The Teams list marks teams with a game today with a basketball. Today shows only players whose team plays today (Eastern date). Top is how many rows to show. Min GP (10 by default, remembered on your phone) hides players with fewer games, but only in the Bets tab. Click a column header to sort, click again to reverse. The Players tab lists every player averaging 10.0 PRA or more; there is no games-played minimum here.'],
@@ -429,7 +435,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season+' · v6';
+$('se').textContent='NBA regular season '+d.season+' · v7';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
