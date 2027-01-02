@@ -698,7 +698,7 @@ def build(rows, sched, season, now):
         by[x["id"]].append(x)
     P = []
     for pid, g in by.items():
-        if len(g) < 5:
+        if not g:
             continue
         v = [x["pra"] for x in g]
         rs = [rest[(x["team"], x["date"])] for x in g]
@@ -718,7 +718,7 @@ def build(rows, sched, season, now):
             stl=m([x["stl"] for x in g]), blk=m([x["blk"] for x in g]),
             gl=[[x["date"], x["opp"], int(x["home"]), round(x["min"]), x["pts"], x["reb"], x["ast"], x["stl"], x["blk"]] for x in g] if m(v) >= 8 else []))
     P.sort(key=lambda p: -p["avg"])
-    return {"season": season, "updated": now.strftime("%Y-%m-%d %H:%M UTC"), "players": P[:500], "teams": teams,
+    return {"season": season, "updated": now.strftime("%Y-%m-%d %H:%M UTC"), "players": P, "teams": teams,
             "through": max((x["date"] for x in R), default=None), "schedule": sch}
 
 
