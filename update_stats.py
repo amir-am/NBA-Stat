@@ -751,13 +751,14 @@ for (const k of ['pra', 'pts', 'reb', 'ast']) {
     const shown = awardOK(p), base = { id: p.id, name: p.name, stat: k, date: g.date, res: null };
     for (const book of ['dk', 'fd']) {
       BK = book; const key = [g.date, p.id, k, book].join('|'), lf = lineFor(p, g), r = shown && lf ? lean(p, lf.l, nx) : null;
-      if (r && r.s == 2) R[key] = { ...base, type: 'lean', book, side: r.v, line: lf.l }; else delete R[key];
+      if (r && r.s == 2) R[key] = { ...base, type: 'lean', m: 2, book, side: r.v, line: lf.l }; else delete R[key];
     }
     const key = [g.date, p.id, k, 'pred'].join('|'), line = shown && (hasAny(p, g.date) || p.lines_by_date?.[g.date]), v = line ? predLeg(p, nx).v : null;
     if (v != null) R[key] = { ...base, type: 'pred', line: v }; else delete R[key];
   }
   D.players = all; FULL = null; OD = null;
 }
+for (const [k, x] of Object.entries(R)) if (x.type == 'lean' && x.m != 2) delete R[k];  // drop picks from the old formula
 const byId = new Map(all.map(p => [p.id, p]));
 for (const x of Object.values(R)) {
   if (x.res) continue;
