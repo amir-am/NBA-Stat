@@ -128,7 +128,7 @@ label:has(>#mg){display:none!important}
 <div id="v1">
 <div class="qw"><input id="q" placeholder="Search a player"></div>
 <div class="bar">
-<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="50"></label><label title="Players with fewer games are hidden on the Bets tab">Min GP <input id="mg" type="number" inputmode="numeric" value="10"></label></div>
+<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="600"></label><label title="Players with fewer games are hidden on the Bets tab">Min GP <input id="mg" type="number" inputmode="numeric" value="10"></label></div>
 <div id="lb" class="lbn" style="display:none"></div>
 <div class="panel"><div id="w"><table><thead id="th"></thead><tbody id="b"></tbody></table></div><div id="em" class="mu" style="padding:14px 16px"></div></div>
 </div>
@@ -401,8 +401,8 @@ const G=glog(p),n=G.filter(x=>x.m>=20).length+Math.min(2,G.filter(x=>x.m>=15&&x.
 function draw(){
 $('th').innerHTML='<tr>'+C.map((c,i)=>`<th class="${c.g?'sb':''} ${S.k==i?'on':''} ${c.c||''}"${c.g?` onclick="srt(${i})" title="Click to sort"`:''}>${c.l}${c.g?`<span class="ar${S.k==i?' on':''}">${S.k==i&&S.d>0?'↑':'↓'}</span>`:''}</th>`).join('')+'</tr>';
 const q=$('q').value.toLowerCase();
-const N=+$('tp').value||50;
-const base=D.players.filter(p=>awardOK(p)&&(!TM||p.team==TM)&&(!TD||plays(p))&&p.name.toLowerCase().includes(q)).sort((x,y)=>y.avg-x.avg);
+const N=+$('tp').value||600;
+const base=D.players.filter(p=>(!TM||p.team==TM)&&(!TD||plays(p))&&p.name.toLowerCase().includes(q)).sort((x,y)=>y.avg-x.avg);
 let a=base.slice(0,N),fill=0;
 const g=C[S.k].g;a.sort((x,y)=>{const u=g(x),v=g(y);if(u==null)return 1;if(v==null)return-1;return(u>v?1:u<v?-1:0)*S.d});
 VIS=a.map(p=>p.id);
@@ -438,7 +438,7 @@ const I=[['--t','Player','Rank number, team logo, short name and games played. C
 ['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. The small number under a pick is its decimal odds, green when the odds pay enough for its estimated chance. Tap an F90, F85, Pred or Lean to add it to your parlay slip; the percentage is a model estimate with legs treated as independent. An empty Pred means not strong enough, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
 ['--t','Lean (my suggestion)','Built from projected minutes, production per minute, missing teammates, the opponent, blowout risk, rest, home or away and recent results. It shows only when the estimated chance is 72% or more and minutes are steady. On past PRA lines these won 53% of 271 picks, so do not read it as a 72% chance.'],
 ['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (on pace for the 65-game rule) and, under Leaders > Defense, every team ranked by PRA allowed.'],
-['--l','Who is listed','Only players on pace for the NBA\u2019s 65-game award rule: games of 20+ minutes (up to two of 15 to 19 also count) in at least 65 of every 82 games their team has played.'],
+['--l','Who is listed','The Players tab lists everyone. Bets and Leaders show only players on pace for the NBA\u2019s 65-game award rule: games of 20+ minutes (up to two of 15 to 19 also count) in at least 65 of every 82 games their team has played.'],
 ['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
 ['--a','Search, Teams, Today, Top','Search a player by name, pick a team, show only teams playing today, or set how many rows to show. Click a column header to sort.'],
 ['--l','Bets tab','Games for today and tomorrow that have not started. Choose the day, the bookmaker (DK or FD) and PRA, PTS, REB or AST. A player is listed when he is on pace for the 65-game rule, has a line and has a Floor 90 of at least 10 (PRA), 5 (PTS), 4 (REB) or 2 (AST). Floors are rounded down to a multiple of 5 for PRA and PTS and to an even number for REB and AST, with the real floor in brackets. Tap a floor, Pred or Lean to add it to your slip.'],
@@ -457,7 +457,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season+' · v11';
+$('se').textContent='NBA regular season '+d.season+' · v12';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
