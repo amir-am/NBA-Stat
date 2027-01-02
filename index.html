@@ -14,7 +14,6 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .hg{display:grid;grid-template-columns:1fr auto;column-gap:12px;row-gap:2px;align-items:center;margin-bottom:12px}
 h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.4px}.sea{font-size:13px;color:var(--mu)}
 .upd{justify-self:end;font-size:12px;color:var(--mu);white-space:nowrap}.upd span::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--up);margin-right:6px;vertical-align:1px}
-.upd.old{color:var(--fg);font-weight:600}.upd.old span::before{background:var(--a)}
 .hb{justify-self:end;font-weight:600;font-size:13px;color:var(--ac);border:1px solid var(--bd);border-radius:99px;padding:6px 13px;white-space:nowrap}.hb:hover{background:var(--sub)}
 #q{width:100%;background:var(--sub);border:1px solid transparent;border-radius:12px;padding:10px 13px}#q:focus{outline:0;border-color:var(--ac);background:var(--card)}
 .bkbar{display:flex;align-items:center;gap:10px;padding:12px 16px 0}.cl2{font-size:12px;color:var(--mu);margin:10px 2px 5px}.bkbar .cl2{margin:0;white-space:nowrap}.bkbar .seg{flex:1}
@@ -37,20 +36,18 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .who{display:flex;align-items:center;gap:9px}.av{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700}
 .lg{flex:none;width:28px;height:28px;object-fit:contain}@media(prefers-color-scheme:dark){.lg{background:#fff;border-radius:50%;padding:3px}}
 .no{flex:none;width:20px;text-align:right;color:var(--mu);font-size:12px}.n{font-weight:600;font-size:14px;white-space:nowrap}.av2{font-weight:700;font-size:15px}
-
-.pc,.ls,.pl,.rk{display:inline-block;padding:2px 8px;border-radius:99px;font-weight:600;font-size:13px;background:var(--sub);color:var(--fg)}.rk{font-size:12px}
-.pc.up,.pl.up,.rk.up,.ls.up{background:var(--upb);color:var(--up)}.pc.dn,.pl.dn,.rk.dn,.ls.dn{background:var(--dnb);color:var(--dn)}
+.pc,.ls,.pl{display:inline-block;padding:2px 8px;border-radius:99px;font-weight:600;font-size:13px;background:var(--sub);color:var(--fg)}
+.pc.up,.pl.up,.ls.up{background:var(--upb);color:var(--up)}.pc.dn,.pl.dn,.ls.dn{background:var(--dnb);color:var(--dn)}
 #o{position:fixed;inset:0;background:rgba(10,12,16,.5);display:none;align-items:flex-end;z-index:9}
 .sh{background:var(--bg);width:100%;max-height:90vh;overflow:auto;border-radius:20px 20px 0 0;animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:0}}
 .sh .hd{position:sticky;top:0;z-index:2;background:var(--card);border-bottom:1px solid var(--bd);padding:14px 16px;display:flex;justify-content:space-between;align-items:center}.hd b{font-size:18px}
 .hd .lg{background:#fff;border-radius:50%;padding:3px}.x{border-radius:99px;width:32px;height:32px;background:var(--sub);font-size:18px;line-height:1}.x:hover{background:var(--bd)}
 .bd{padding:14px 14px calc(18px + env(safe-area-inset-bottom))}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.g2{grid-template-columns:1fr 1fr}.tl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 11px}.tl .k{color:var(--mu);font-size:12px}.tl .v{font-weight:700;font-size:17px}.tl .s{font-size:12px;color:var(--mu)}.tl .s.up{color:var(--up);font-weight:600}.sh table{font-size:13px}
+.tl{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:9px 11px}.tl .k{color:var(--mu);font-size:12px}.tl .v{font-weight:700;font-size:17px}.tl .s{font-size:12px;color:var(--mu)}.tl .s.up{color:var(--up);font-weight:600}.sh table{font-size:13px}
 .hp{background:var(--card);border:1px solid var(--bd);border-left:3px solid var(--c,var(--bd));border-radius:12px;padding:10px 12px;margin-bottom:8px}.hp b{display:block;margin-bottom:2px}.hp span{color:var(--mu);font-size:13.5px}.hp i{font-style:normal;font-weight:700;color:var(--fg)}
 .hh{font-weight:700;font-size:15px;margin:16px 2px 8px}
 .sh table{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:12px}.sh th,.sh td{text-align:center;padding:7px 4px;position:static;background:none;border-right:0}.sh tr:hover td{background:none}
 .bt{margin:12px;padding:14px;background:var(--card);border:1px solid var(--bd);border-radius:16px}
-.bth{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.btt{font-size:20px;font-weight:700;letter-spacing:-.3px}.btg{color:var(--mu);font-size:13px;font-weight:600}
 .stats{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:8px;margin-top:12px}.stats.two{grid-template-columns:1fr 1fr}
 .st{background:var(--sub);border-radius:11px;padding:9px 6px;text-align:center}.st b{display:block;font-size:22px;font-weight:700;line-height:1.1}.st b small{font-size:13px;color:var(--mu);font-weight:600}.st span{font-size:11px;color:var(--mu)}
 .gc{background:var(--card);border:1px solid var(--bd);border-radius:16px;margin:10px 12px;overflow:hidden}
@@ -60,18 +57,16 @@ tr:last-child td{border-bottom:0}tbody td:first-child{cursor:pointer}tbody tr:ho
 .fr,.cl{display:flex;gap:8px;text-align:center}.fr div,.cl b{width:38px}.cl{margin-left:auto}.cl b{font-size:11px;color:var(--mu);font-weight:600}
 .fb{font-weight:700;font-size:18px}.fr .fb:nth-child(2),.cl b:nth-child(2){color:var(--ac)}.fr .fb:first-child,.cl b:first-child{color:var(--up)}.fr .fb:last-child{color:var(--fg)}
 .x2{margin-left:auto;font-weight:600;font-size:12px;border:1px solid var(--bd);border-radius:99px;padding:5px 12px}
-.note{padding:4px 16px 18px;color:var(--mu);font-size:12px;max-width:620px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--up);margin-left:6px;vertical-align:1px}
 .bkbar{padding-top:10px}.upbtn{flex:none;font-weight:600;font-size:13px;border:1px solid var(--bd);border-radius:11px;padding:8px 12px;background:var(--card);color:var(--ac)}.upbtn:hover{border-color:var(--ac)}.upbtn.busy{opacity:.6;pointer-events:none}
 .fr,.cl{gap:6px}.fr div,.cl b{width:54px}.fb small{font-size:11px;font-weight:500;color:var(--mu);margin-left:2px}.pr>div:first-child{min-width:0}.pr .n{overflow:hidden;text-overflow:ellipsis}
-.pr.clk{cursor:pointer}.pr.clk:hover{background:var(--sub)}.pr.clk:hover .n{color:var(--ac)}.outtag{margin-left:6px;font-size:11px;font-weight:600;color:var(--dn)}
+.pr.clk{cursor:pointer}.pr.clk:hover{background:var(--sub)}.pr.clk:hover .n{color:var(--ac)}
 /* layout fixes */
 .pr.clk{height:62px;padding-top:0;padding-bottom:0;gap:6px}.pr>div:first-child{flex:1}
-.pr .n{display:flex;align-items:center;white-space:nowrap}.pr .n span:first-child{overflow:hidden;text-overflow:ellipsis}.pr .dot{flex:none}.dot.red{background:var(--dn)}
+.pr .n{display:flex;align-items:center;white-space:nowrap}.pr .n span:first-child{overflow:hidden;text-overflow:ellipsis}
 .pr .mu{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fr,.cl{gap:2px;flex:none}.fr div,.cl b{width:46px}.fb{line-height:1.15;align-self:center}.fb small{display:block;margin:0}
-.th2{padding-right:14px}.g2>:only-child{grid-column:1/-1}
+.th2{padding-right:14px}
 @media (max-width:374px){
 .fr,.cl{gap:0}.fr div,.cl b{width:38px}.fb{font-size:15px}.pr,.th2{padding-left:9px;padding-right:9px}.pr .n{font-size:13px}.pr .mu{font-size:11px}
 .bkbar .cl2{display:none}.seg button{white-space:nowrap;font-size:13px;padding-left:6px;padding-right:6px}.seg{min-width:0}.gc,.bt{margin-left:8px;margin-right:8px}}
@@ -119,7 +114,7 @@ body{font-variant-numeric:tabular-nums}button{-webkit-tap-highlight-color:transp
 @media(max-width:350px){.bar label{font-size:11px}.bar input,.bar select,.bar .chip{font-size:12px;padding:0 4px}.bar label input{width:34px}}
 .bar input{padding:0 2px;text-align:center}.bar label input{width:42px}.lgw .gc{margin:10px 12px}.lr{grid-template-columns:22px minmax(0,1fr) 20px 40px 32px 28px 28px;padding-left:8px;padding-right:8px}.lr b{white-space:nowrap}
 @media(max-width:350px){.lr>span>:not(span){display:none}.sea{font-size:12px}}
-label:has(>#mg){display:none!important}
+.bar label input#tp{width:52px}
 </style></head><body>
 <div class="hero"><div class="hg"><h1>PRA Props</h1><div class="hbs"><button class="upbtn" id="upbtn" onclick="doUpdate()" title="Rebuild the data now">↻</button><button class="hb" onclick="help()">? Help</button></div><div class="sea" id="se">Loading…</div><div class="upd" id="ch"></div></div></div>
 <div class="tabs"><button class="tab on" id="t1" onclick="tab(1)">Players</button><button class="tab" id="t2" onclick="tab(2)">Bets</button><button class="tab" id="t3" onclick="tab(3)">League</button></div>
@@ -128,7 +123,7 @@ label:has(>#mg){display:none!important}
 <div id="v1">
 <div class="qw"><input id="q" placeholder="Search a player"></div>
 <div class="bar">
-<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="600"></label><label title="Players with fewer games are hidden on the Bets tab">Min GP <input id="mg" type="number" inputmode="numeric" value="10"></label></div>
+<select id="tm"><option value="">Teams</option></select><button class="chip" id="td" onclick="today()">Today</button><label>Top <input id="tp" type="number" value="600"></label></div>
 <div id="lb" class="lbn" style="display:none"></div>
 <div class="panel"><div id="w"><table><thead id="th"></thead><tbody id="b"></tbody></table></div><div id="em" class="mu" style="padding:14px 16px"></div></div>
 </div>
@@ -138,8 +133,6 @@ label:has(>#mg){display:none!important}
 <div id="o" onclick="if(event.target==this)this.style.display='none'"><div class="sh" id="sh"></div></div>
 <script>
 const $=i=>document.getElementById(i);
-let BMG=10;try{const v=+localStorage.getItem('bmg');if(v>0)BMG=v}catch(e){}
-const MG=()=>BMG;
 let VIS=[],D,T,S={k:1,d:-1},TM='',TD=false,TODAY='';
 const et=s=>{try{const d=new Date(s.replace(' UTC','Z').replace(' ','T'));return d.toLocaleString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ET'}catch(e){return s}};
 const sn=s=>{const a=String(s||'').trim().split(/\s+/);return a.length<2||/\./.test(a[0])?s:a[0][0]+'. '+a.slice(1).join(' ')};
@@ -160,7 +153,6 @@ const hue=s=>[...String(s||'?')].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
 const pd=s=>{if(!s)return null;const d=new Date(/T\d\d:\d\d(Z|[+-]\d\d:?\d\d)?$/.test(s)&&!/:\d\d:\d\d/.test(s)?s.replace(/Z$/,'')+':00'+(/Z$/.test(s)?'Z':''):s);return isNaN(d)?null:d};
 const gday=n=>{const d=pd(n.utc);return d?d.toLocaleDateString('en-CA',{timeZone:'America/New_York'}):n.date};
 const gtime=n=>{const d=pd(n.utc);return d?d.toLocaleTimeString('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit'}):''};
-const glab=n=>{const d=pd(n.utc)||pd(n.date+'T12:00Z');if(!d)return'–';return(gday(n)==TODAY?'Today':d.toLocaleDateString('en-US',{timeZone:'America/New_York',month:'short',day:'numeric'}))+(n.utc&&gtime(n)?' '+gtime(n):'')};
 const plays=p=>p.next&&gday(p.next)==TODAY;
 const O=p=>p.next&&T[p.next.opp];
 const spark=p=>{const v=p.pra.slice(-5),m=Math.max(...v,p.avg)*1.08;return`<svg width="70" height="26" viewBox="0 0 70 26">`+v.map((x,i)=>`<rect x="${i*14}" y="${26-x/m*26}" width="11" height="${x/m*26}" rx="3" fill="var(${x>=p.avg?'--up':'--dn'})"/>`).join('')+`<line x1="0" x2="70" y1="${26-p.avg/m*26}" y2="${26-p.avg/m*26}" stroke="var(--fg)" stroke-width=".8" stroke-dasharray="2 2" opacity=".55"/></svg>`};
@@ -178,7 +170,6 @@ let BD='',BK='dk',BV=[];try{BK=localStorage.getItem('bk')||'dk'}catch(e){}
 const BN={dk:'DraftKings',fd:'FanDuel'};
 function renderBook(){$('bkseg').innerHTML=['dk','fd'].map(k=>`<button class="${k==BK?'on':''}" onclick="setBook('${k}')">${BN[k]}</button>`).join('')}
 function detB(id){if(BV.length)VIS=BV;det(id)}
-function setMG(v){const n=Math.round(+v);BMG=n>0?n:10;try{localStorage.setItem('bmg',BMG)}catch(e){}if($('v2').style.display!='none')bets()}
 function setBook(k){BK=k;SL={};try{localStorage.setItem('bk',k)}catch(e){}renderBook();if(D){draw();if($('v2').style.display!='none')bets()}}
 const r5=x=>Math.floor(x/5)*5;
 function tab(n){document.querySelector('.bkbar').style.display=n==1?'':'none';setTimeout(slip,0);$('v3').style.display=n==3?'':'none';$('t3').classList.toggle('on',n==3);if(n==3)league();$('v1').style.display=n==1?'':'none';$('v2').style.display=n==2?'':'none';$('t1').classList.toggle('on',n==1);$('t2').classList.toggle('on',n==2);if(n==2)bets()}
@@ -227,7 +218,6 @@ function srt(i){S=S.k==i?{k:i,d:-S.d}:{k:i,d:(i==0||i==9||i==10)?1:-1};draw()}
 const dd=(a,b)=>Math.round((Date.parse(b+'T12:00Z')-Date.parse(a+'T12:00Z'))/864e5);
 const erf=x=>{const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x))};
 const cdf=z=>.5*(1+erf(z/Math.SQRT2));
-const lgp=()=>15;
 let ENV=null,AB={};
 function env(){
 if(ENV)return ENV;
@@ -430,20 +420,14 @@ ${grp('Defense and minutes',tl('Steals',f(av3(p,'stl','s')),A('stl','s'))+tl('Bl
 [...G].reverse().map(x=>`<tr><td>${x.d.slice(5)}</td><td>${x.h?'vs':'@'} ${x.o}</td><td>${x.m}</td><td>${x.p}</td><td>${x.r}</td><td>${x.a}</td><td>${x.s||0}</td><td>${x.b||0}</td><td><b class="${has?(x.pra>l?'up':'dn'):''}">${x.pra}</b></td></tr>`).join('')+'</table></div>';
 $('sh').scrollTop=0;$('o').style.display='flex'}
 function help(){
-const I=[['--t','Player','Rank number, team logo, short name and games played. Click or tap the name to open the player page. '],
-['--a','Avg','His mean PRA (points + rebounds + assists) over the games he played this season.'],
-['--f','L5 and Last 5','L5 is his average over the last 5 games. The small bars show each of those games: green at or above his season average, red below, and the dashed line is the season average.'],
-['--t','Line','The line from the book you pick in the bookmaker switch (DraftKings or FanDuel). A dash means that book has no line for his next game.'],
-['--l','F90 and F85 (floors)','The PRA he reached or beat in at least 90% or 85% of his games. If your line is below his F85, he cleared it in 85% or more of games. If your line is above his Avg, he usually falls short of it.'],
-['--a','Pred (predicted PRA, your parlay leg)','The PRA he has a good chance (about 89% in a replay of past games) to reach or beat. It uses recent minutes, points, rebounds and assists per minute, the opponent, missing teammates, home or away, head to head, rest, blowout risk, how much he varies and the line of the book you pick. The Bets tab has PRA, PTS, REB and AST pages, and lists only players with a line. The small number under a pick is its decimal odds, green when the odds pay enough for its estimated chance. Tap an F90, F85, Pred or Lean to add it to your parlay slip; the percentage is a model estimate with legs treated as independent. An empty Pred means not strong enough, likely out, a long absence or a safe mark under 10. No injury report or odds are used.'],
-['--t','Lean (my suggestion)','Built from projected minutes, production per minute, missing teammates, the opponent, blowout risk, rest, home or away and recent results. It shows only when the estimated chance is 72% or more and minutes are steady. On past PRA lines these won 53% of 271 picks, so do not read it as a 72% chance.'],
-['--l','League tab','Standings (live from ESPN), the top 10 players in each stat (on pace for the 65-game rule) and, under Leaders > Defense, every team ranked by PRA allowed.'],
-['--l','Who is listed','The Players tab lists everyone. Bets and Leaders show only players on pace for the NBA\u2019s 65-game award rule: games of 20+ minutes (up to two of 15 to 19 also count) in at least 65 of every 82 games their team has played.'],
-['--m','Min','His average minutes this season. More minutes usually means more PRA.'],
-['--a','Search, Teams, Today, Top','Search a player by name, pick a team, show only teams playing today, or set how many rows to show. Click a column header to sort.'],
-['--l','Bets tab','Games for today and tomorrow that have not started. Choose the day, the bookmaker (DK or FD) and PRA, PTS, REB or AST. A player is listed when he is on pace for the 65-game rule, has a line and has a Floor 90 of at least 10 (PRA), 5 (PTS), 4 (REB) or 2 (AST). Floors are rounded down to a multiple of 5 for PRA and PTS and to an even number for REB and AST, with the real floor in brackets. Tap a floor, Pred or Lean to add it to your slip.'],
-['--f','Player page','Opens when you tap a name. It shows the next game, his PRA, scoring, defense and minutes, a chart of his last 15 games for the stat you came from, and every game this season.'],
-['--n','Updating the data','The data refreshes on a schedule. The \u21bb button next to Help starts an update right away; the first time, paste your GitHub token, which is saved only on this device.']];
+const I=[['--a','Players','Everyone who has played this season. Search a name, filter by team or today, and tap a column to sort. Tap a player for his page.'],
+['--t','Bets','Games today and tomorrow. A player is listed if he is on pace for the 65-game rule, has a line and meets the Floor 90 minimum: PRA 10, PTS 5, REB 4, AST 2.'],
+['--a','F90 and F85','The number he reached in at least 90% or 85% of his games, rounded down (PRA and PTS to fives, REB and AST to even numbers). The real floor is in brackets.'],
+['--t','Pred','A cautious number he is likely to reach. In replays of past games players reached it about 9 times in 10.'],
+['--a','Lean','Over or Under when the model gives at least a 72% chance. On past PRA lines these won only 53%, so it is not a reliable pick.'],
+['--t','Parlay slip','Tap F90, F85, Pred or Lean to add a leg. The percentage is an estimate that treats legs as independent.'],
+['--a','League','East, West and overall standings from ESPN, the top 10 in each stat, and defenses ranked by PRA allowed.'],
+['--t','Updating','The data refreshes every hour. The \u21bb button starts an update now; the first time it asks for your GitHub token, saved only on this device.']];
 $('sh').innerHTML=`<div class="hd"><div><b>How to read this</b><div style="opacity:.9">Past stats, step by step</div></div><button class="x" onclick="$('o').style.display='none'">✕</button></div><div class="bd">`+
 I.map(x=>`<div class="hp" style="--c:var(${x[0]})"><b>${x[1]}</b><span>${x[2]}</span></div>`).join('')+
 `<div class="hh">A quick routine</div><div class="hp" style="--c:var(--up)"><span>1. Pick the bookmaker in the Lines from switch at the top. 2. Open the player and check how often he went over it and the Lean. 3. Compare the line with his floors. 4. Check form (L5, the Last 5 bars) and minutes. 5. Check the opponent rank (Allowed). 6. Check injury and lineup news elsewhere, because this page does not have it and it often matters most.</span></div>
@@ -457,7 +441,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season+' · v12';
+$('se').textContent='NBA regular season '+d.season+' · v13';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
@@ -466,7 +450,7 @@ const sel=$('tm'),cur=sel.value;
 if(sel.options)while(sel.options.length>1)sel.remove(1);
 [...new Set(d.players.map(p=>p.team))].sort().forEach(t=>sel.add(new Option(t+(pt[t]?' 🏀':''),t)));
 sel.value=cur;
-if(first){$('mg').value=BMG;$('mg').addEventListener('input',()=>setMG($('mg').value));sel.addEventListener('change',()=>{TM=sel.value;draw()});['tp','q'].forEach(i=>$(i).addEventListener('input',()=>{draw();if($('v2').style.display!='none')bets()}))}
+if(first){sel.addEventListener('change',()=>{TM=sel.value;draw()});['tp','q'].forEach(i=>$(i).addEventListener('input',()=>{draw();if($('v2').style.display!='none')bets()}))}
 draw();if($('v2').style.display!='none')bets()}
 const REPO=(()=>{const hn=location.hostname,pp=location.pathname.split('/')[1];return hn.endsWith('github.io')&&pp?hn.split('.')[0]+'/'+pp:'amir-am/NBA-Stat'})();
 let upBusy=false;
