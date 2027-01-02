@@ -299,42 +299,35 @@ const sd=Math.max(CFG[K].fl,.7*Math.sqrt(mean(R.map(x=>(x.pra-av)**2)))+.3*Math.
 const msd=Math.sqrt(mean(R.map(x=>(x.m-mean(R.map(y=>y.m)))**2)));
 return{G,H,R,d,w,mins,mx,proj,sd,msd}}
 const ALW=new WeakMap();
-function allowed(){let A=ALW.get(D.players);if(A)return A;A={};D.players.forEach(q=>{let sum=0;glog(q).forEach((x,n)=>{if(n>=8&&x.m>=15)(A[x.o]||(A[x.o]=[])).push(x.pra/Math.max(sum/n,1));sum+=x.pra})});ALW.set(D.players,A);return A}
+function allowed(){let A=ALW.get(D.players);if(A)return A;A={};D.players.forEach(q=>{let sum=0;glog(q).forEach((x,n)=>{if(n>=8&&x.m>=15&&sum>0)(A[x.o]||(A[x.o]=[])).push(x.pra/(sum/n));sum+=x.pra})});ALW.set(D.players,A);return A}
+/* Lean: one weighted formula for the chance of going Over. Weights were fitted on past lines (Nov 23 to Jan 1). */
+const LW={base:-.1783,proj:.1166,med10:.0037,season:.0115,last5:-.0061,hit10:.0368,mintrend:.1317,opp:-.0392,out:.1124,b2b:-.0428,home:.066,venue:.1585,msd:-.0369,lvl:.04},PT=.56;
+const avg=a=>a.reduce((s,x)=>s+x,0)/(a.length||1);
+const mdn=a=>{const t=[...a].sort((x,y)=>x-y),h=t.length>>1;return t.length%2?t[h]:(t[h-1]+t[h])/2};
+const dev=a=>{const m=avg(a);return Math.sqrt(avg(a.map(x=>(x-m)**2)))};
 function lean(p,l,nx){
 if(l==null||isNaN(l))return null;
 const N=nx||p.next,G=glog(p),no=t=>({v:'Neither',s:0,p:.5,w:[t]});
 if(!N)return no('No upcoming game');
 const d=gday(N);
 if(G.length<8||hurt(p,d)||pstat(p,d)=='out')return no('Not enough data, or likely out');
-const last=G[G.length-1].d;if(dd(last,d)>12)return no('Long absence');
-const av=a=>a.reduce((s,x)=>s+x,0)/(a.length||1),cl3=(x,c)=>Math.max(-c,Math.min(c,x));
-const med=a=>{const t=[...a].sort((x,y)=>x-y),h=t.length>>1;return t.length%2?t[h]:(t[h-1]+t[h])/2};
-const H=G,R=H.slice(-10);
-/* 1 minutes: recent median and average */
-let min=.5*med(R.map(x=>x.m))+.5*av(H.slice(-5).map(x=>x.m));
-/* 2 production per minute: season and recent */
+if(dd(G[G.length-1].d,d)>12)return no('Long absence');
+const R=G.slice(-10),L5=G.slice(-5),val=x=>x.pra,mn=x=>x.m;
+const mins=.5*mdn(R.map(mn))+.5*avg(L5.map(mn));
 const rate=a=>a.reduce((s,x)=>s+x.pra,0)/Math.max(a.reduce((s,x)=>s+x.m,0),1);
-const pm=x=>x.pra/Math.max(x.m,1);let r=.6*med(H.map(pm))+.4*med(R.map(pm)),use=1;
-/* 3 teammates out: minutes and usage move to him */
-const out=absent(p.team,d).out.filter(q=>q.id!=p.id&&q.min>=22);
-out.forEach(q=>{const played=new Set(glog(q).map(x=>x.d)),wo=H.filter(x=>!played.has(x.d)),k=wo.length/(wo.length+4);
-if(wo.length>=2){min*=1+cl3(k*(av(wo.map(x=>x.m))/av(H.map(x=>x.m))-1),.12);use*=1+cl3(k*(rate(wo)/rate(H)-1),.12)}else{min*=1.02;use*=1.02}});
-/* 4 matchup and pace: what the opponent gives up compared with each player's norm */
-const o=allowed()[N.opp]||[],opp=o.length?cl3((av(o)-1)*o.length/(o.length+80),.08):0;
-/* 5 blowout, rest, venue */
-const E=env();if(E.st[p.team]!=null&&E.st[N.opp]!=null&&min>=28){const z=Math.abs(E.st[p.team]-E.st[N.opp])/E.sdS;if(z>1.2)min*=1-Math.min(.05,.025*(z-1.2))}
-if(dd(last,d)==1)min*=.96;
-const side=H.filter(x=>x.h==!!N.home),venue=side.length>3?cl3((rate(side)/rate(H)-1)*side.length/(side.length+25),.03):0;
-const mult=use*(1+opp)*(1+venue),mu=.65*r*min*mult+.35*med(G.slice(-10).map(x=>x.pra));
-/* 6 the chance: his own recent spread of results, moved to tonight's minutes */
-const S0=H.slice(-20).map(x=>pm(x)*min*mult),mS=med(S0),S=S0.map(x=>x-mS+mu);
-let w=0,tot=0;S.forEach((x,i)=>{const k=Math.pow(.5,(S.length-1-i)/12);tot+=k;if(x>l)w+=k;else if(x==l)w+=k/2});
-const po=.8*(w/tot)+.2*.5,best=Math.max(po,1-po),v=po>.5?'Over':'Under';
-/* 7 rules: a clear chance, a projection on the same side, and minutes that can be trusted */
-const msd=Math.sqrt(av(R.map(x=>(x.m-av(R.map(y=>y.m)))**2)));
-const ok=best>=PT&&(v=='Over'?mu>l:mu<l)&&msd<=6.5&&min>=20;
-return{v:ok?v:'Neither',s:ok?2:0,p:po,mu,w:['Projection '+f(mu)+' in '+f(min)+' minutes']}}
-const PT=.72;
+const sd=Math.max(dev(G.slice(-20).map(val)),1),z=x=>(x-l)/sd;
+const o=allowed()[N.opp]||[],side=G.filter(x=>x.h==!!N.home);
+let out=0;absent(p.team,d).out.filter(q=>q.id!=p.id).forEach(q=>{const F=(FULL||D.players).find(y=>y.id==q.id),g=F?glog(F):[];
+if(g.length>=8&&dd(g[g.length-1].d,d)<=12&&avg(g.map(mn))>=22)out+=avg(g.map(val))});
+const X={proj:z(mins*(.6*rate(G)+.4*rate(R))),med10:z(mdn(R.map(val))),season:z(avg(G.map(val))),last5:z(avg(L5.map(val))),
+hit10:avg(R.map(x=>x.pra>l?1:0))-.5,mintrend:(avg(L5.map(mn))-avg(G.map(mn)))/10,opp:o.length?(avg(o)-1)*o.length/(o.length+80)*10:0,
+out:out/50,b2b:dd(G[G.length-1].d,d)==1?1:0,home:N.home?.5:-.5,venue:side.length>3?rate(side)/Math.max(rate(G),1e-9)-1:0,msd:dev(R.map(mn))/10,lvl:Math.log(l+1)};
+const po=1/(1+Math.exp(-Object.keys(X).reduce((s,k)=>s+LW[k]*X[k],LW.base))),v=po>.5?'Over':'Under';
+let ok=Math.max(po,1-po)>=PT;
+/* price check: skip a pick whose odds pay too little for its chance */
+const q=p.od?.[K]?.[d]?.[BK]?.[l],a=q?q[v=='Over'?0:1]:null;
+if(ok&&a){const dec=Math.abs(a)<100?a:a>0?1+a/100:1-100/a;ok=Math.max(po,1-po)*dec>=1.02}
+return{v:ok?v:'Neither',s:ok?2:0,p:po,w:[]}}
 const leanCell=(p,g,t)=>{const empty='<div class="fb"></div>',lf=lineFor(p,g);if(!lf)return empty;const r=lean(p,lf.l,{opp:t==g.home?g.away:g.home,home:t==g.home,utc:g.utc,date:g.date});
 return r&&r.s==2?`<div class="fb ln2" ${legAttr(p,g,'lean',lf.l,r.v,r.v=='Over'?r.p:1-r.p)}><span class="${lc(r.v)}">${r.v}</span><small>${lf.l}</small></div>`:empty};
 const lc=x=>x=='Over'?'up':x=='Under'?'dn':'';
@@ -347,7 +340,7 @@ let SL2=[],OPEN=false;try{const j=JSON.parse(localStorage.getItem('slip2'));if(A
 const LEGS={};
 function legAttr(p,g,type,line,side,ch){const k=[g.date,p.id,K,type].join('|'),L=glog(p).slice(-10);
 if(type=='pred')ch=Math.min(ch,.89);
-const q=p.od?.[K]?.[g.date]?.[BK]?.[type=='lean'?line:line-.5],a=q?q[side=='Over'?0:1]:null,od=a?+(Math.abs(a)<100?a:a>0?1+a/100:1-100/a).toFixed(2):null;LEGS[k]={k,type,od,book:BK,id:p.id,line,side,ch,utc:g.utc,game:g.away+' @ '+g.home,stat:K,text:sn(p.name)+' '+side+' '+line+' '+K.toUpperCase()+' ('+{lean:'Lean, untested',pred:'Pred',f90:'F90',f85:'F85'}[type]+')',hit:L.filter(x=>type!='lean'?x.pra>=line:side=='Over'?x.pra>line:x.pra<line).length+'/'+L.length};
+const q=p.od?.[K]?.[g.date]?.[BK]?.[type=='lean'?line:line-.5],a=q?q[side=='Over'?0:1]:null,od=a?+(Math.abs(a)<100?a:a>0?1+a/100:1-100/a).toFixed(2):null;LEGS[k]={k,type,od,book:BK,id:p.id,line,side,ch,utc:g.utc,game:g.away+' @ '+g.home,stat:K,text:sn(p.name)+' '+side+' '+line+' '+K.toUpperCase()+' ('+{lean:'Lean',pred:'Pred',f90:'F90',f85:'F85'}[type]+')',hit:L.filter(x=>type!='lean'?x.pra>=line:side=='Over'?x.pra>line:x.pra<line).length+'/'+L.length};
 return`${od?`data-od="${od.toFixed(2)}" data-val="${od*ch>=1?1:0}"`:''} data-k="${k}" data-pick="${SL2.some(x=>x.k==k)?1:0}" onclick="pick(event,'${k}')"`}
 function saveSlips(){try{localStorage.setItem('slip2',JSON.stringify(SL2))}catch(e){}slip()}
 function marks(){document.querySelectorAll('[data-k]').forEach(c=>c.dataset.pick=SL2.some(x=>x.k==c.dataset.k)?1:0)}
@@ -424,7 +417,7 @@ const I=[['--a','Players','Everyone who has played this season. Search a name, f
 ['--t','Bets','Games today and tomorrow. A player is listed if he is on pace for the 65-game rule, has a line and meets the Floor 90 minimum: PRA 10, PTS 5, REB 4, AST 2.'],
 ['--a','F90 and F85','The number he reached in at least 90% or 85% of his games, rounded down (PRA and PTS to fives, REB and AST to even numbers). The real floor is in brackets.'],
 ['--t','Pred','A cautious number he is likely to reach. In replays of past games players reached it about 9 times in 10.'],
-['--a','Lean','Over or Under when the model gives at least a 72% chance. On past PRA lines these won only 53%, so it is not a reliable pick.'],
+['--a','Lean','Over or Under when the model gives at least a 56% chance and the price is worth it. Most lines get no Lean. In replays it won 51 of 84 picks over 12 days, too few to prove an edge.'],
 ['--t','Parlay slip','Tap F90, F85, Pred or Lean to add a leg. The percentage is an estimate that treats legs as independent.'],
 ['--a','League','East, West and overall standings from ESPN, the top 10 in each stat, and defenses ranked by PRA allowed.'],
 ['--t','Updating','The data refreshes every hour. The \u21bb button starts an update now; the first time it asks for your GitHub token, saved only on this device.']];
@@ -441,7 +434,7 @@ const ago=m<1?'just now':m<180?m+' min ago':Math.floor(m/60)+' h ago';
 $('ch').innerHTML=`<span>Updated ${ago}</span>`}
 function apply(d,first){
 D=d;T=d.teams;ENV=null;AB={};SL={};
-$('se').textContent='NBA regular season '+d.season+' · v13';
+$('se').textContent='NBA regular season '+d.season+' · v14';
 UP=d.updated;renderUpd();renderBook();
 const lb=$('lb');if(!d.lines_source&&d.lines_status){lb.style.display='block';lb.textContent='Automatic lines are not available: '+d.lines_status}else lb.style.display='none';
 TODAY=new Date().toLocaleDateString('en-CA',{timeZone:'America/New_York'});
